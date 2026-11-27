@@ -183,6 +183,8 @@
   .ic.pass{background:rgba(168,214,114,.15);color:var(--good)} .ic.fail{background:rgba(255,107,74,.2);color:var(--bad)} .ic.wait{background:rgba(255,255,255,.07);color:var(--muted)}
   .rt{font-weight:600}
   .rd{color:var(--muted);font-size:13px;margin-top:1px}
+  .fh{display:flex;gap:10px;align-items:center;margin:14px 0 0;padding:10px 14px;border-radius:12px;border:1px dashed var(--line2);color:var(--muted);font-size:13.5px}
+  .fh b{color:var(--text)} .fh .ic{flex:none;width:22px;height:22px;font-size:12px}
   .decide{border:1px solid var(--line2);border-radius:14px;padding:20px;background:rgba(0,0,0,.22);display:flex;flex-direction:column;gap:10px;align-self:start}
   .decide h3{margin:0;font:700 19px/1.2 "Cabinet Grotesk",Inter,sans-serif}
   .decide .small-print{color:var(--muted);font-size:13px;margin:0}
@@ -386,6 +388,7 @@
       <div class="big-answer" id="bigAnswer">…</div>
       <p class="why-rules">The experiment’s own goals, turned into hard rules in code. Flagsmith records these goals but does not enforce them at rollout; Spanlift does. <b>One red rule blocks the rollout.</b></p>
       <ul class="rules" id="rules"></ul>
+      <p class="fh" id="fhNote" hidden></p>
     </div>
     <div class="decide" id="decide">
       <h3>A person makes the final call</h3>
@@ -453,6 +456,7 @@ const LEXICON = {
     gateQ: 'Can v2 ship?', gateH: 'The gate: can v2 ship to everyone?', ship: 'Ship v2 to everyone', keep: 'Keep the current checkout',
     intro: 'An online shop is testing a <b>new checkout (v2)</b> on half of its shoppers. Spanlift watches every real checkout, lets <b>Flagsmith</b> judge whether v2 is better, and <b>stops v2 from shipping</b> if it hurts shoppers.',
     open: 'Open the shop', port: 8080,
+    fs: { 'Checkout latency (ms)': 'checkout.latency_ms', 'Revenue per order': 'order.revenue', 'Orders completed': 'order.completed', 'Orders failed': 'order.failed' },
   },
   assistant_model: {
     tab: 'AI assistant', title: 'can the shop’s AI switch to a smaller model?', latency: 'assistant.answer_ms',
@@ -471,11 +475,13 @@ const LEXICON = {
     gateQ: 'Can the smaller model ship?', gateH: 'The gate: can the smaller model answer everyone?', ship: 'Switch everyone to the smaller model', keep: 'Keep the current model',
     intro: 'The shop’s <b>AI assistant</b> answers questions about products. The team is testing a <b>model 3× smaller</b> (Qwen2.5 0.5B instead of 1.5B) on half of the shoppers. Spanlift reads the AI’s traces, lets <b>Flagsmith</b> judge, and <b>stops the switch</b> if answers get worse.',
     open: 'Open the assistant', port: 7088,
+    fs: { 'Answer time (ms)': 'assistant.answer_ms', 'Correct answers': 'assistant.correct', 'Failed answers': 'assistant.failed' },
   },
 };
 let FLAG = params.get('flag') || 'checkout_v2';
 let LEX = LEXICON[FLAG] || LEXICON.checkout_v2;
 const LABEL = () => ({ control: LEX.cur, v2: LEX.nu });
+const Subj = () => (/^the /.test(LEX.nuSubj) ? cap(LEX.nuSubj) : LEX.nuSubj); // 'v2' stays lower-case
 const SHORT = () => ({ control: LEX.curShort, v2: LEX.nuShort });
 function applyLex() {
   document.title = `Spanlift — ${LEX.title}`;
@@ -574,7 +580,7 @@ function story(s) {
     tone: 'wait',
     h1: `Nothing broke yet, but ${LEX.nuSubj} hasn’t proven it’s better.`,
     lede: `${plainName(p)} so far: ${change(p, p.lift)}, with a ${pct(p.pBetter)} chance ${LEX.nuSubj} is better. The gate needs ${pct(g.rules.primaryWin)} before anyone can ship it.`,
-    tile: 'NOT YET', sub: `${cap(LEX.nuSubj)} hasn’t won yet`,
+    tile: 'NOT YET', sub: `${Subj()} hasn’t won yet`,
   };
 }
 
@@ -657,7 +663,23 @@ function diffRatio(a, b, lowerIsBetter, unitWord) {
   return `<span class="diff ${worse ? 'bad' : 'good'}">${worse ? '▼' : '▲'} ${amount}</span>`;
 }
 const MIN_LIVE = 50; // same floor Flagsmith uses before it judges
-function renderCompare(variants) {
+// When Spanlift's live view is empty (it restarted), show Flagsmith's own numbers instead.
+function fromFlagsmith(g) {
+  const out = {};
+  for (const variant of ['control', g.variant]) {
+    const metrics = {};
+    let exposures = 0;
+    for (const m of g.metrics || []) {
+      const event = LEX.fs?.[m.name], n = m.n?.[variant] || 0, mean = m.mean?.[variant];
+      exposures = Math.max(exposures, n);
+      if (!event || mean == null) continue;
+      metrics[event] = m.aggregation === 'occurrence' ? { n: Math.round(mean * n), mean } : { n, mean };
+    }
+    out[variant] = { exposures, metrics };
+  }
+  return out;
+}
+function renderCompare(variants, source) {
   const c = variants.control, v = variants.v2;
   const early = Math.min(c?.exposures || 0, v?.exposures || 0) < MIN_LIVE;
   const get = (x, ev, k) => x?.metrics?.[ev]?.[k] ?? null;
@@ -687,9 +709,13 @@ function renderCompare(variants) {
   }
   $('cmp').innerHTML = `<thead><tr><th></th><th><span class="sw" style="background:var(--control)"></span>${cap(LEX.curShort)}</th><th><span class="sw" style="background:var(--v2)"></span>${LEX.nuShort === 'v2' ? 'v2' : cap(LEX.nuShort) + ' (v2)'}</th><th>v2 vs current</th></tr></thead><tbody>`
     + rows.map(([k, hint, a, b, d], i) => `<tr><td>${k}<span class="hint">${hint}</span></td><td>${a}</td><td>${b}</td><td>${i > 0 && early ? '<span class="diff same">too early</span>' : d || '<span class="diff same">—</span>'}</td></tr>`).join('') + '</tbody>';
-  $('cmpNote').textContent = early
-    ? `Live numbers since this bridge started. Differences show once each group has ${MIN_LIVE} shoppers (the same minimum Flagsmith uses).`
-    : 'Live numbers since this bridge started.';
+  $('cmpNote').textContent = source === 'flagsmith' && S?.replay
+    ? `Flagsmith’s own numbers${S?.gate?.asOf ? ` from ${clock(S.gate.asOf)}` : ''}: no ${LEX.things} were flowing while this replay was recorded.`
+    : source === 'flagsmith'
+    ? `Flagsmith’s own numbers${S?.gate?.asOf ? ` from ${clock(S.gate.asOf)}` : ''}: Spanlift’s live view restarted and has no new ${LEX.things} yet. Typical times and answer length need the live view.`
+    : early
+      ? `Live numbers since this bridge started. Differences show once each group has ${MIN_LIVE} shoppers (the same minimum Flagsmith uses).`
+      : 'Live numbers since this bridge started.';
 }
 
 // Overlaid histogram of checkout time (share of each group per time bucket).
@@ -826,7 +852,7 @@ function renderGate(s) {
   card.className = `card gate ${st.tone === 'refuse' ? 'refuse' : st.tone === 'ship' ? 'ship' : ''}`;
   const big = $('bigAnswer');
   big.className = `big-answer ${st.tone === 'refuse' ? 'bad' : st.tone === 'ship' || st.tone === 'done' ? 'good' : ''}`;
-  big.textContent = { refuse: `No. ${cap(LEX.nuSubj)} is blocked.`, ship: 'Yes, once a person approves.', done: 'Decided.', wait: 'Not yet.' }[st.tone] || 'Not yet.';
+  big.textContent = { refuse: `No. ${Subj()} is blocked.`, ship: 'Yes, once a person approves.', done: 'Decided.', wait: 'Not yet.' }[st.tone] || 'Not yet.';
   const icon = { pass: '✓', fail: '✕', wait: '…' };
   $('rules').innerHTML = g ? ruleItems(g).map((r) => `<li class="${r.status}"><span class="ic ${r.status}" aria-label="${r.status}">${icon[r.status] || ''}</span><div><div class="rt">${esc(r.t)}</div>${r.d ? `<div class="rd">${esc(r.d)}</div>` : ''}</div></li>`).join('') : '';
   const live = g && g.decision !== 'done' && g.decision !== 'error' && g.experiment && !s.readonly;
@@ -836,6 +862,11 @@ function renderGate(s) {
   if (s.readonly) $('decideHint').textContent = `This is the read-only public demo, so the buttons are switched off. In the video, “${LEX.ship}” is refused by the server and “${LEX.keep}” ends the experiment.`;
   else if (st.tone === 'refuse') $('decideHint').innerHTML = `Try <b>“${LEX.ship}”</b> anyway: the server refuses it, not just this page. <b>“${LEX.keep}”</b> ends the experiment in Flagsmith, then Spanlift checks 25 brand-new shoppers to confirm.`;
   else $('decideHint').textContent = `Either choice ends the experiment in Flagsmith. Spanlift then checks 25 brand-new shoppers to confirm they get the chosen ${LEX.chosen}.`;
+  const fh = s.health;
+  $('fhNote').hidden = !fh;
+  if (fh) $('fhNote').innerHTML = fh.status === 'unhealthy'
+    ? `<span class="ic fail">✕</span><span>Also in Flagsmith: <b>${esc(FLAG)}</b> is marked <b>Unhealthy</b> under Feature Health, with this reason and a link back here.</span>`
+    : `<span class="ic pass">✓</span><span>Also in Flagsmith: <b>${esc(FLAG)}</b> is marked <b>Healthy</b> under Feature Health.</span>`;
   const log = (s.gateLog || []).slice().reverse();
   $('history').hidden = !log.length;
   $('history').innerHTML = '<li class="h-k">Decision history</li>' + log.map((e) => e.outcome === 'refused'
@@ -886,14 +917,20 @@ let gateKey = '';
 function render(s) {
   S = s;
   if (s.flag && s.flag !== FLAG) return; // a late message from the previous experiment
-  $('live').classList.remove('off'); $('liveText').innerHTML = `<b>live</b> · real ${LEX.things} streaming`;
+  $('live').classList.remove('off');
+  $('liveText').innerHTML = s.replay
+    ? `<b>replay</b> · recorded from a real run, ${new Date(s.replay.recordedAt).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`
+    : `<b>live</b> · real ${LEX.things} streaming`;
   renderTabs(s);
   $('roChip').hidden = !s.readonly;
+  $('roChip').textContent = s.replay ? 'read-only replay' : 'read-only public demo';
   const local = ['localhost', '127.0.0.1'].includes(location.hostname);
   const shop = (FLAG === 'assistant_model' ? s.assistantUrl : s.shopUrl) || (local ? `http://${location.hostname}:${LEX.port}` : null);
-  $('shopLink').hidden = !shop; if (shop) $('shopLink').href = shop;
-  const variants = s.flags?.[FLAG] || {};
-  const measured = Object.values(variants).reduce((a, v) => a + (v.metrics?.[LEX.latency]?.n || 0), 0);
+  $('shopLink').hidden = !shop || !!s.replay; if (shop) $('shopLink').href = shop;
+  const live = s.flags?.[FLAG] || {};
+  const liveEmpty = !Object.values(live).some((v) => v.exposures);
+  const variants = liveEmpty && s.gate?.metrics?.length ? fromFlagsmith(s.gate) : live;
+  const measured = Object.values(live).reduce((a, v) => a + (v.metrics?.[LEX.latency]?.n || 0), 0);
   const p = primaryOf(s.gate);
   animateNumber($('f1'), Math.max(liveShoppers(s), p ? p.n.control + (p.n[s.gate.variant] || 0) : 0));
   animateNumber($('f2'), measured);
@@ -901,12 +938,12 @@ function render(s) {
   animateNumber($('f3'), s.sink?.accepted || 0);
   animateNumber($('accepted'), s.sink?.accepted || 0);
   $('f3d').textContent = `events accepted · ${fmt(s.sink?.rejected || 0)} rejected`;
-  renderCompare(variants);
-  histogram(variants);
+  renderCompare(variants, liveEmpty && s.gate?.metrics?.length ? 'flagsmith' : 'live');
+  histogram(live);
   river(s.feed || []);
-  const key = JSON.stringify([FLAG, s.gate, s.gateLog, s.readonly]);
+  const key = JSON.stringify([FLAG, s.gate, s.gateLog, s.readonly, s.health]);
   if (key !== gateKey) { gateKey = key; renderAnswer(s); renderVerdict(s.gate); renderGate(s); }
-  $('sinkState').textContent = `Bridge: ${fmt(s.spans)} trace spans read · ${fmt(s.sink?.sent || 0)} events sent to Flagsmith · ${fmt(s.sink?.rejected || 0)} rejected${s.sink?.failedBatches ? ` · ${s.sink.failedBatches} failed batches (${s.sink.lastError})` : ''}`;
+  $('sinkState').textContent = `Bridge: ${fmt(s.spans)} trace spans read · ${fmt(s.sink?.sent || 0)} events sent to Flagsmith · ${fmt(s.sink?.rejected || 0)} rejected${s.sink?.queued ? ` · ${fmt(s.sink.queued)} events waiting for Flagsmith (${esc(s.sink.lastError)})` : ''}${s.sink?.dropped ? ` · ${fmt(s.sink.dropped)} dropped` : ''}`;
   placeTour();
 }
 
@@ -930,7 +967,7 @@ function switchTo(flag) {
   ['f1', 'f2', 'checkouts'].forEach((id) => { const el = $(id); el._anim = null; el.dataset.v = 0; el.textContent = '0'; });
   $('gateMsg').textContent = '';
   applyLex();
-  fetch(`/api/state?flag=${FLAG}`).then((r) => r.json()).then(render).catch(() => {});
+  if (!REPLAY) fetch(`/api/state?flag=${FLAG}`).then((r) => r.json()).then(render).catch(() => {});
   if (!params.has('snapshot')) connect();
 }
 
@@ -1046,15 +1083,35 @@ function boot(s) {
   if (params.has('tour')) setTimeout(() => startTour(Number(params.get('tour')) || 0), 300);
   else if (!localStorage.getItem('spanlift-tour') && !params.has('snapshot') && !params.has('notour')) setTimeout(() => startTour(0), 900);
 }
+// Replay mode (the always-on public page): plays frames recorded from a real run, on a loop.
+const REPLAY = window.SPANLIFT_REPLAY || params.get('replay');
+const replay = { cache: {}, timer: 0 };
+async function playReplay() {
+  clearInterval(replay.timer);
+  const flag = FLAG;
+  try { replay.cache[flag] ??= await (await fetch(`${REPLAY}${flag}.json`)).json(); }
+  catch { $('liveText').textContent = 'replay not found'; return; }
+  const rec = replay.cache[flag];
+  let i = 0;
+  const step = () => {
+    if (flag !== FLAG) return;
+    if (i === 0) { seen.clear(); document.querySelectorAll('.pill').forEach((p) => p.remove()); }
+    boot({ ...rec.frames[i], readonly: true, replay: { recordedAt: rec.recordedAt } });
+    i = (i + 1) % rec.frames.length;
+  };
+  step();
+  replay.timer = setInterval(step, 1000);
+}
 let es = null;
 function connect() {
+  if (REPLAY) return playReplay();
   es?.close();
   es = new EventSource(`/api/stream?flag=${FLAG}`);
   es.onmessage = (e) => boot(JSON.parse(e.data));
   es.onerror = () => { $('live').classList.add('off'); $('liveText').textContent = 'reconnecting…'; };
 }
 applyLex();
-fetch(`/api/state?flag=${FLAG}`).then((r) => r.json()).then(boot).catch(() => {});
+if (!REPLAY) fetch(`/api/state?flag=${FLAG}`).then((r) => r.json()).then(boot).catch(() => {});
 // ?snapshot renders one state without the live stream (for screenshots).
 if (!params.has('snapshot')) connect();
 </script>

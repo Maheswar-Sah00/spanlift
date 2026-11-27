@@ -12,6 +12,7 @@ import { Mapper, compileConfig } from './mapper.js';
 import { FlagsmithSink } from './sink.js';
 import { LiveView } from './live.js';
 import { Gate } from './gate.js';
+import { FeatureHealth } from './health.js';
 
 const configPath = process.env.SPANLIFT_CONFIG || new URL('../spanlift.yaml', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
 const cfg = compileConfig(YAML.parse(readFileSync(configPath, 'utf8')));
@@ -34,12 +35,22 @@ const gates = new Map(process.env.FLAGSMITH_ADMIN_TOKEN
     })])
   : []);
 const verdicts = new Map();
+// The gate's verdict also lands in Flagsmith's own dashboard as Feature Health.
+const health = gates.size && process.env.SPANLIFT_FEATURE_HEALTH !== '0'
+  ? new FeatureHealth({
+      api: process.env.FLAGSMITH_API || 'http://localhost:8000/api/v1',
+      adminToken: process.env.FLAGSMITH_ADMIN_TOKEN,
+      environmentKey: process.env.FLAGSMITH_ENV_KEY,
+      publicUrl: process.env.SPANLIFT_PUBLIC_URL || 'http://127.0.0.1:7077',
+    })
+  : null;
 async function pollGate(flag) {
   const todo = flag ? [flag] : [...gates.keys()];
   await Promise.all(todo.map(async (f) => {
     const gate = gates.get(f);
     if (!gate) return;
     try { verdicts.set(f, await gate.check()); } catch (err) { verdicts.set(f, { decision: 'error', error: err.message, checks: [], metrics: [] }); }
+    await health?.report(f, verdicts.get(f));
   }));
 }
 setInterval(() => pollGate(), 15_000).unref();
@@ -92,6 +103,7 @@ const state = (flag) => ({
   }),
   gate: verdicts.get(flag) || null,
   gateLog: gates.get(flag)?.log.slice(-5) || [],
+  health: health ? health.statusOf(flag) : null,
   readonly: READONLY,
   shopUrl: process.env.SPANLIFT_SHOP_URL || null,
   assistantUrl: process.env.SPANLIFT_ASSISTANT_URL || null,

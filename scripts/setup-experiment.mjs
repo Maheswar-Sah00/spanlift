@@ -8,9 +8,11 @@
 //   node scripts/setup-experiment.mjs assistant_model  the AI assistant's model
 
 import { readFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
 
+const envFile = process.env.SPANLIFT_ENV_FILE ? pathToFileURL(process.env.SPANLIFT_ENV_FILE) : new URL('../.env', import.meta.url);
 const env = Object.fromEntries(
-  readFileSync(new URL('../.env', import.meta.url), 'utf8')
+  readFileSync(envFile, 'utf8')
     .split('\n').filter((l) => l.includes('=')).map((l) => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1).trim()]),
 );
 const API = process.env.FLAGSMITH_API || env.FLAGSMITH_API;

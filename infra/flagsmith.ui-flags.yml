@@ -1,0 +1,8 @@
+# Layer on infra/flagsmith.compose.yml after `node scripts/enable-feature-health-ui.mjs`.
+# Points the dashboard's own UI flags at this instance, so Feature Health (Unhealthy
+# badges from Spanlift's gate) is visible.
+services:
+  flagsmith:
+    environment:
+      FLAGSMITH_ON_FLAGSMITH_API_KEY: ${FLAGSMITH_ON_FLAGSMITH_API_KEY}
+      FLAGSMITH_ON_FLAGSMITH_API_URL: http://localhost:8000/api/v1/

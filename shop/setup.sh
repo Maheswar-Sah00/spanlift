@@ -1,9 +1,15 @@
 #!/usr/bin/env bash
-# Fetches the OpenTelemetry Demo at a pinned commit and applies Spanlift's
-# checkout patch (Flagsmith OpenFeature provider + the checkout_v2 experiment).
+# Makes sure otel-demo/ holds the OpenTelemetry Demo at a pinned commit with Spanlift's
+# checkout patch applied (Flagsmith OpenFeature provider + the checkout_v2 experiment).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 DEMO_COMMIT=d22825002e48923e451edcc37a965a7db9b50f32
+# The repo already carries the subset of the demo the shop needs (otel-demo/, with the
+# patch applied). Only fetch upstream when that subset is missing.
+if [ -f otel-demo/compose.yaml ] && grep -q checkout_v2 otel-demo/src/checkout/main.go 2>/dev/null; then
+  echo "otel-demo/ present with the checkout experiment applied (OpenTelemetry Demo @ $DEMO_COMMIT)"
+  exit 0
+fi
 if [ ! -d otel-demo/.git ]; then
   git clone --filter=blob:none --no-checkout https://github.com/open-telemetry/opentelemetry-demo.git otel-demo
 fi

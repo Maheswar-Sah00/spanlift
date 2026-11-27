@@ -16,8 +16,12 @@ The submission form allows several tracks ("Pick every track your project is ent
   - Page for real people: http://127.0.0.1:7088 (Ask about a product). Bot shoppers: `node scripts/ask-assistant.mjs 300 2`.
   - Setup: `node scripts/setup-experiment.mjs assistant_model`; `sh shop/assistant/ollama/setup.sh` (pulls + creates the 4-thread models).
 - [ ] See the gate refuse on real Flagsmith results (latency guardrail), then approve "keep control" on camera.
-- [ ] README (Why this only works on Flagsmith, Judges: start here, AI tools disclosure, honest limits).
-- [ ] Repo packaging: `otel-demo` is a nested clone. Ship our checkout changes as `shop/checkout.patch` + a `make shop` script that clones the demo and applies it.
+- [x] README (Judges: start here, Track 03 at a glance, Why this only works on Flagsmith, proof tables, honest limits, AI disclosure).
+- [x] Feature Health: bridge reports each gate verdict to Flagsmith's Webhook provider (`bridge/src/health.js`); dashboard UI flag via `scripts/enable-feature-health-ui.mjs` + `infra/flagsmith.ui-flags.yml` (self-hosted allows 1 project, so `feature_health` is an archived flag in the shop project).
+- [x] One command: `./spanlift.sh up` (bootstrap tested on an empty Flagsmith on :8100 on 27 Nov).
+- [x] Replay site: `site/` (console in replay mode, 150 real frames per experiment, recorded 27 Nov 22:14). Rebuild: `node scripts/record-replay.mjs 150 && node scripts/build-site.mjs`.
+- [x] Sink keeps events while Flagsmith is down (was dropping after 3 retries). Gate computes the split check when Flagsmith returns srm_p_value null. 21 tests.
+- [x] Repo packaging: `otel-demo/` subset is vendored (nested .git renamed to .git-upstream); `shop/setup.sh` only re-fetches if it's missing.
 - [ ] Public read-only demo URL (`SPANLIFT_READONLY=1`) through a tunnel.
 - [ ] Headline number from a clean run.
 - [ ] Real phones placing orders (user + friends) for the video.
