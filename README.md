@@ -8,7 +8,8 @@ Spanlift turns the traces your services already send into Flagsmith Experimentat
 
 Built for **Toggle Wars** (WeMakeDevs × Flagsmith, November 2026), **Track 03: Build on Open Source Flagsmith**. It also runs two real experiments end to end (Track 01).
 
-![Spanlift console: the new checkout is 91% slower, so it's blocked](assets/screens/console-blocked.png)
+![Spanlift console: the new checkout is 93% slower, so it's blocked](assets/screens/console-blocked.png)
+<sub>The live console on 27 Nov 2026, 22:51 IST, after 4,854 shoppers. The tables below are an earlier snapshot of the same experiment.</sub>
 
 | | |
 |---|---|
@@ -126,6 +127,8 @@ v2 re-reads every price, waits 150 ms, re-reads and refuses the order if a price
 | Orders completed / failed (guardrails) | | | no change / none in either group |
 | **Gate** | | | **BLOCKED**. "Ship v2" is refused with HTTP 409; Flagsmith shows the feature as Unhealthy |
 
+![Trying to ship v2 anyway: the server refuses, and the attempt is in the history](assets/screens/console-refused.png)
+
 ### 2. The shop's AI assistant: a 3× smaller model (cleared)
 
 The assistant ([`shop/assistant`](shop/assistant)) answers shoppers' questions about a product with a small language model on [Ollama](https://ollama.com), on a laptop CPU. A Flagsmith flag picks the model per shopper: **Qwen2.5 1.5B** (current) or **Qwen2.5 0.5B** (v2). Its telemetry is standard: [OpenLLMetry](https://github.com/traceloop/openllmetry) (Traceloop) writes a GenAI span for every model call (`chat <model>`, token counts). The assistant grades price questions against the shop's catalog and writes `app.answer.correct` on its span; that is the product's own quality check. **Nothing in the bridge is specific to AI:** this experiment is four new entries in `spanlift.yaml`.
@@ -137,6 +140,8 @@ The assistant ([`shop/assistant`](shop/assistant)) answers shoppers' questions a
 | Correct answers (guardrail: must not fall) | 76.5% | 74.0% | -3.2%, but only 78% likely to be a real drop: **not proven** |
 | Failed answers (guardrail) | 1 | 0 | none with v2 |
 | **Gate** | | | **CLEARED**, waiting for a person |
+
+![The AI assistant experiment: the smaller model is 55% faster and no rule broke](assets/screens/console-ai-cleared.png)
 
 The two experiments end opposite ways. That is the point: the gate is not a "no" machine. It blocks proven harm and lets proven wins through to a person.
 

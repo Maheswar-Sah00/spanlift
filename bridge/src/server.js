@@ -5,7 +5,7 @@
 
 import http from 'node:http';
 import { gunzipSync } from 'node:zlib';
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import YAML from 'yaml';
 import { flattenTraces } from './otlp.js';
 import { Mapper, compileConfig } from './mapper.js';
@@ -143,6 +143,12 @@ const api = http.createServer(async (req, res) => {
     req.on('close', () => clients.delete(res));
   } else if (req.url === '/' || req.url === '/index.html') {
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(readFileSync(consolePath));
+  } else if (/^\/art\/[a-z0-9-]+\.(jpe?g|png|webp)$/.test(req.url)) {
+    // The console's illustrations. The pattern allows no slashes or dots in the name, so no path escapes art/.
+    const file = new URL(`../console${req.url}`, import.meta.url);
+    if (!existsSync(file)) return res.writeHead(404).end();
+    const type = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp' }[req.url.split('.').pop()];
+    res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'public, max-age=3600' }).end(readFileSync(file));
   } else if (req.url === '/healthz') {
     res.writeHead(200).end('ok');
   } else {
