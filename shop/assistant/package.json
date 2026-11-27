@@ -1,0 +1,24 @@
+{
+  "name": "shop-assistant",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Astronomy shop product assistant on small language models (Ollama). The model is chosen per shopper by a Flagsmith flag.",
+  "type": "module",
+  "main": "server.mjs",
+  "scripts": {
+    "start": "node --import ./otel.mjs server.mjs"
+  },
+  "license": "Apache-2.0",
+  "dependencies": {
+    "@openfeature/flagsmith-provider": "^0.1.2",
+    "@openfeature/open-telemetry-hooks": "^1.0.0",
+    "@openfeature/server-sdk": "^1.23.0",
+    "@opentelemetry/api": "^1.10.0",
+    "@opentelemetry/exporter-trace-otlp-http": "^0.301.2",
+    "@opentelemetry/resources": "^3.1.1",
+    "@opentelemetry/sdk-node": "^0.301.2",
+    "@traceloop/instrumentation-openai": "^0.27.0",
+    "flagsmith-nodejs": "^6.2.0",
+    "openai": "^6.49.0"
+  }
+}

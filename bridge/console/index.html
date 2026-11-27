@@ -1,0 +1,1062 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spanlift — is the new checkout safe to ship?</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%2314110F%27/%3E%3Crect x=%275%27 y=%2720%27 width=%2722%27 height=%278%27 rx=%274%27 fill=%27%23F3EDE4%27/%3E%3Ccircle cx=%2723%27 cy=%2724%27 r=%273%27 fill=%27%23FFB547%27/%3E%3Crect x=%274%27 y=%276%27 width=%2716%27 height=%274%27 rx=%272%27 fill=%27%23F3EDE4%27 opacity=%27.55%27/%3E%3Crect x=%277%27 y=%2713%27 width=%2718%27 height=%274%27 rx=%272%27 fill=%27%23F3EDE4%27 opacity=%27.8%27/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://api.fontshare.com">
+<link href="https://api.fontshare.com/v2/css?f[]=cabinet-grotesk@500,700,800&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#14110F; --panel:#1B1714; --panel2:#221D19; --line:#2E2722; --line2:#3D342D;
+    --text:#F3EDE4; --muted:#ADA197; --faint:#7D7168;
+    --accent:#FFB547;                 /* brand / UI accent */
+    --control:#C66897; --v2:#D78C00;  /* data series (validated pair, dark surface) */
+    --bad:#FF6B4A; --good:#A8D672;    /* status only, always with an icon + words */
+    --r:16px; --ease:cubic-bezier(.22,.8,.24,1);
+  }
+  *{box-sizing:border-box}
+  [hidden]{display:none!important}
+  html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+  body{background:radial-gradient(1100px 520px at 80% -8%,rgba(255,181,71,.08),transparent 62%),radial-gradient(900px 420px at -10% 28%,rgba(198,104,151,.05),transparent 60%),var(--bg);min-height:100vh}
+  a{color:inherit}
+  .mono{font-family:"JetBrains Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums}
+  .wrap{max-width:1240px;margin:0 auto;padding:20px 28px 56px}
+
+  /* Header */
+  .top{display:flex;align-items:center;gap:12px;margin-bottom:22px;flex-wrap:wrap}
+  .brand{display:flex;align-items:center;gap:10px;font:800 22px/1 "Cabinet Grotesk",Inter,sans-serif;letter-spacing:-.01em}
+  .logo{width:30px;height:30px}
+  .chip{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border:1px solid var(--line2);border-radius:999px;color:var(--muted);font-size:12.5px;background:rgba(255,255,255,.02)}
+  .chip b{color:var(--text);font-weight:600}
+  .live{width:8px;height:8px;border-radius:50%;background:var(--good);animation:pulse 1.8s infinite}
+  .live.off{background:var(--faint);animation:none}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(168,214,114,.55)}70%{box-shadow:0 0 0 9px rgba(168,214,114,0)}100%{box-shadow:0 0 0 0 rgba(168,214,114,0)}}
+  .spacer{flex:1}
+  .tabs:empty{display:none}
+  .tabs{display:flex;gap:4px;padding:4px;border:1px solid var(--line2);border-radius:14px;background:rgba(0,0,0,.25)}
+  .tab{display:inline-flex;align-items:center;gap:8px;padding:8px 13px;border-radius:10px;color:var(--muted);font:600 13.5px Inter,sans-serif;text-decoration:none;cursor:pointer;border:0;background:none;transition:background .2s,color .2s}
+  .tab:hover{color:var(--text);background:rgba(255,255,255,.04)}
+  .tab.on{background:var(--panel2);color:var(--text);box-shadow:inset 0 0 0 1px var(--line2)}
+  .tab .tw{font:700 10.5px/1 Inter,sans-serif;letter-spacing:.07em;text-transform:uppercase;padding:4px 6px;border-radius:6px;background:rgba(255,255,255,.06);color:var(--muted)}
+  .tab .tw.refuse{background:rgba(255,107,74,.16);color:#FF8D73} .tab .tw.ship,.tab .tw.done{background:rgba(168,214,114,.14);color:var(--good)}
+  .btn{font:600 14px/1 Inter,sans-serif;border-radius:12px;padding:12px 16px;border:1px solid var(--line2);background:var(--panel2);color:var(--text);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;transition:transform .15s var(--ease),background .2s,border-color .2s}
+  .btn:hover{border-color:#5d4f44;background:#2a231e}
+  .btn:active{transform:translateY(1px)}
+  .btn.primary{background:var(--accent);color:#1a1410;border-color:transparent}
+  .btn.primary:hover{background:#ffc66f}
+  .btn.small{padding:9px 13px;font-size:13px;border-radius:10px}
+  .btn:disabled{opacity:.4;cursor:not-allowed;transform:none}
+  .btn svg{flex:none}
+  .btn:focus-visible,.help:focus-visible,input:focus-visible,.step:focus-visible,.term:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+  /* Cards & section heads */
+  .card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:var(--r);padding:22px 24px;position:relative}
+  section{margin-bottom:18px;scroll-margin-top:24px}
+  .sec-head{display:flex;align-items:flex-start;gap:14px;margin-bottom:18px}
+  .badge{flex:none;width:32px;height:32px;border-radius:10px;display:grid;place-items:center;font:800 16px/1 "Cabinet Grotesk",Inter,sans-serif;background:rgba(255,181,71,.12);color:var(--accent);border:1px solid rgba(255,181,71,.28)}
+  .sec-head h2{margin:2px 0 0;font:700 22px/1.2 "Cabinet Grotesk",Inter,sans-serif;letter-spacing:-.01em}
+  .sec-head p{margin:5px 0 0;color:var(--muted);max-width:760px}
+  .sec-head .grow{flex:1;min-width:0}
+  .help{flex:none;height:30px;padding:0 12px;border-radius:999px;border:1px solid var(--line2);background:transparent;color:var(--muted);font:600 12.5px Inter,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+  .help:hover{color:var(--text);border-color:var(--accent)}
+  .legend{display:flex;gap:18px;flex-wrap:wrap;color:var(--muted);font-size:13px}
+  .sw{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:7px;vertical-align:-1px}
+  .term{border-bottom:1px dotted var(--faint);cursor:help;position:relative}
+  .term:hover::after,.term:focus::after{content:attr(data-tip);position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%);width:270px;padding:10px 12px;border-radius:10px;background:#0f0c0a;border:1px solid var(--line2);color:var(--text);font:400 12.5px/1.5 Inter,sans-serif;z-index:20;white-space:normal;box-shadow:0 10px 30px rgba(0,0,0,.45);text-transform:none;letter-spacing:0}
+
+  /* 0 · The answer */
+  .answer{display:grid;grid-template-columns:1fr 290px;gap:30px;padding:30px 32px}
+  .eyebrow{font-size:12px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);font-weight:600}
+  .answer h1{font:800 44px/1.06 "Cabinet Grotesk",Inter,sans-serif;letter-spacing:-.025em;margin:10px 0 14px;max-width:780px}
+  .answer h1 em{font-style:normal;color:var(--accent)}
+  h1 em.bad,.big-answer.bad{color:var(--bad)} h1 em.good,.big-answer.good{color:var(--good)}
+  .lede{color:var(--muted);font-size:16.5px;margin:0;max-width:700px}
+  .bet{margin-top:20px;display:flex;gap:12px;align-items:baseline;padding:12px 14px;border-radius:12px;background:rgba(0,0,0,.18);border:1px dashed var(--line2);max-width:760px}
+  .bet-k{flex:none;font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--faint);font-weight:700}
+  .bet-v{font-size:14px}
+  .gate-tile{border-radius:14px;border:1px solid var(--line2);background:rgba(0,0,0,.2);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:22px 18px;gap:8px;transition:border-color .4s,background .4s;text-decoration:none}
+  .gate-tile.refuse{border-color:rgba(255,107,74,.55);background:radial-gradient(120% 90% at 50% 0%,rgba(255,107,74,.17),rgba(0,0,0,.2));animation:alarm 2.6s ease-in-out infinite}
+  .gate-tile.ship,.gate-tile.done{border-color:rgba(168,214,114,.55);background:radial-gradient(120% 90% at 50% 0%,rgba(168,214,114,.14),rgba(0,0,0,.2))}
+  @keyframes alarm{0%,100%{box-shadow:0 0 0 0 rgba(255,107,74,0)}50%{box-shadow:0 0 0 6px rgba(255,107,74,.08)}}
+  .gt-label{font-size:11.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);font-weight:700}
+  .gt-state{font:800 34px/1 "Cabinet Grotesk",Inter,sans-serif;letter-spacing:.02em}
+  .refuse .gt-state{color:var(--bad)} .ship .gt-state,.done .gt-state{color:var(--good)}
+  .gt-sub{color:var(--muted);font-size:13.5px;max-width:230px}
+  .gt-link{font-size:13px;color:var(--text);opacity:.8;margin-top:4px}
+  .toggle{width:124px;height:66px;color:var(--muted)}
+  .knob{transition:transform .7s var(--ease)}
+  .knob circle{transition:fill .4s}
+  .on .knob{transform:translateX(56px)}
+
+  /* How it works strip */
+  .flow{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:18px}
+  .step{position:relative;display:flex;gap:12px;padding:16px;border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.015);text-decoration:none;transition:border-color .2s,transform .25s var(--ease),background .2s}
+  .step:hover{border-color:var(--line2);transform:translateY(-2px);background:rgba(255,255,255,.03)}
+  .step:not(:last-child)::after{content:"";position:absolute;right:-13px;top:50%;width:8px;height:8px;border-top:2px solid var(--line2);border-right:2px solid var(--line2);transform:translateY(-50%) rotate(45deg)}
+  .step .badge{width:28px;height:28px;font-size:14px}
+  .st{font-weight:600;font-size:14px}
+  .sv{font:800 25px/1.15 "Cabinet Grotesk",Inter,sans-serif;margin-top:4px;letter-spacing:-.01em}
+  .sd{color:var(--muted);font-size:12.5px;margin-top:2px}
+  .step.refuse{border-color:rgba(255,107,74,.5)} .step.refuse .sv{color:var(--bad)}
+  .step.ship .sv,.step.done .sv{color:var(--good)}
+
+  /* 1 · River */
+  .river{height:176px;position:relative;border-radius:14px;background:rgba(0,0,0,.2);border:1px solid var(--line);overflow:hidden}
+  .lane{position:absolute;left:176px;right:200px;height:1px;background:linear-gradient(90deg,var(--line2),rgba(255,181,71,.25))}
+  .endpoint{position:absolute;top:14px;bottom:14px;width:160px;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;padding:8px;z-index:2}
+  .endpoint.src{left:14px;border:1px solid var(--line2);background:var(--panel)}
+  .endpoint.dst{right:14px;width:176px;border:1px solid rgba(255,181,71,.35);background:#221a12}
+  .endpoint .k{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);font-weight:700}
+  .endpoint .n{font:800 30px/1 "Cabinet Grotesk",Inter,sans-serif}
+  .endpoint .l{font-size:12px;color:var(--muted)}
+  .endpoint.bump .n{animation:bump .4s var(--ease)}
+  @keyframes bump{40%{transform:scale(1.12);color:var(--accent)}}
+  .mid-label{position:absolute;left:176px;right:200px;top:10px;text-align:center;font-size:11.5px;color:var(--faint);letter-spacing:.04em}
+  .pill{position:absolute;left:180px;height:22px;border-radius:11px;display:flex;align-items:center;gap:6px;padding:0 10px;font:600 11.5px/1 Inter,sans-serif;white-space:nowrap;color:#1a1410;animation:flow 5.5s cubic-bezier(.4,.1,.35,1) forwards;opacity:0;z-index:1}
+  .pill.control{background:var(--control)} .pill.v2{background:var(--v2)} .pill.err{background:var(--bad)}
+  @keyframes flow{0%{transform:translateX(0);opacity:0}10%{opacity:1}88%{opacity:1}100%{transform:translateX(var(--to));opacity:0}}
+  .facts{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:14px}
+  .fact{padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:rgba(0,0,0,.12)}
+  .fact .k{font-size:12px;color:var(--muted)}
+  .fact .v{font-weight:600;margin-top:2px}
+  .fact.zero .v{font:800 22px/1.1 "Cabinet Grotesk",Inter,sans-serif;color:var(--accent)}
+
+  /* 2 · Compare */
+  .compare{display:grid;grid-template-columns:1fr 1.08fr;gap:28px;align-items:start}
+  table.cmp{width:100%;border-collapse:collapse}
+  .cmp th{font-weight:600;font-size:12.5px;color:var(--muted);text-align:right;padding:0 0 10px 10px;vertical-align:bottom}
+  .cmp th:first-child{text-align:left;padding-left:0}
+  .cmp td{padding:11px 0 11px 10px;border-top:1px solid var(--line);text-align:right;font:500 14px "JetBrains Mono",ui-monospace,monospace;vertical-align:top;font-variant-numeric:tabular-nums}
+  .cmp td:first-child{text-align:left;font:500 14px Inter,sans-serif;padding-left:0}
+  .cmp .hint{display:block;color:var(--faint);font:400 12px Inter,sans-serif;margin-top:2px}
+  .diff{display:inline-flex;align-items:center;gap:5px;font:600 12.5px Inter,sans-serif;padding:4px 8px;border-radius:7px;white-space:nowrap}
+  .diff.bad{background:rgba(255,107,74,.14);color:#FF8D73} .diff.good{background:rgba(168,214,114,.13);color:var(--good)} .diff.same{background:rgba(255,255,255,.05);color:var(--muted)}
+  .note{color:var(--faint);font-size:12.5px;margin-top:12px}
+  .chart{position:relative}
+  .chart svg{display:block;width:100%;height:auto;overflow:visible}
+  .chart svg text{fill:var(--muted);font:12px Inter,sans-serif}
+  .chart svg text.lab{fill:var(--text);font-weight:600}
+  .hbar{position:absolute;top:0;bottom:0;background:rgba(255,255,255,.06);border-radius:4px;pointer-events:none;opacity:0}
+  .tip{position:absolute;pointer-events:none;background:#0f0c0a;border:1px solid var(--line2);border-radius:10px;padding:9px 11px;font-size:12.5px;line-height:1.55;white-space:nowrap;opacity:0;transform:translate(-50%,calc(-100% - 12px));transition:opacity .12s;z-index:5;box-shadow:0 8px 24px rgba(0,0,0,.45)}
+  .tip.on{opacity:1}
+
+  /* 3 · Verdict */
+  .verdict-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .mcard{border:1px solid var(--line);border-radius:14px;padding:16px 18px;background:rgba(0,0,0,.14)}
+  .mcard.bad{border-color:rgba(255,107,74,.5);background:rgba(255,107,74,.06)}
+  .mcard.good{border-color:rgba(168,214,114,.45);background:rgba(168,214,114,.05)}
+  .mrole{font-size:11px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:var(--faint)}
+  .mrole.goal{color:var(--accent)}
+  .mtop{display:flex;justify-content:space-between;gap:12px;align-items:baseline;margin-top:4px}
+  .mname{font:700 17px/1.2 "Cabinet Grotesk",Inter,sans-serif}
+  .mres{font:800 24px/1.1 "Cabinet Grotesk",Inter,sans-serif;text-align:right;white-space:nowrap}
+  .mres.bad{color:var(--bad)} .mres.good{color:var(--good)}
+  .mwhy{color:var(--muted);font-size:13px;margin-top:4px}
+  .range{position:relative;height:26px;margin:14px 0 2px}
+  .range .zone{position:absolute;top:8px;height:10px;width:50%;border-radius:5px}
+  .range .zone.w{left:0;background:linear-gradient(90deg,rgba(255,107,74,.16),rgba(255,107,74,0))}
+  .range .zone.b{right:0;background:linear-gradient(270deg,rgba(168,214,114,.14),rgba(168,214,114,0))}
+  .range .track{position:absolute;left:0;right:0;top:12px;height:2px;background:var(--line2);border-radius:2px}
+  .range .zero{position:absolute;left:50%;top:2px;bottom:2px;width:2px;margin-left:-1px;background:var(--muted);border-radius:1px}
+  .range .band{position:absolute;top:7px;height:12px;border-radius:6px;background:var(--muted);opacity:.55}
+  .range .band.bad{background:var(--bad);opacity:.75} .range .band.good{background:var(--good);opacity:.75}
+  .range .pt{position:absolute;top:3px;width:4px;height:20px;margin-left:-2px;border-radius:2px;background:var(--text);box-shadow:0 0 0 2px var(--panel)}
+  .range-labels{display:flex;justify-content:space-between;font-size:11.5px;color:var(--faint)}
+  .range-txt{font-size:12.5px;color:var(--muted);margin-top:8px}
+  .empty{color:var(--muted);padding:18px;border:1px dashed var(--line2);border-radius:12px;grid-column:1/-1}
+
+  /* 4 · Gate */
+  .gate{display:grid;grid-template-columns:1.3fr 1fr;gap:28px;transition:border-color .4s}
+  .gate.refuse{border-color:rgba(255,107,74,.45);background:linear-gradient(180deg,rgba(255,107,74,.08),var(--panel) 45%)}
+  .gate.ship{border-color:rgba(168,214,114,.45);background:linear-gradient(180deg,rgba(168,214,114,.07),var(--panel) 45%)}
+  .gate .sec-head{margin-bottom:6px}
+  .big-answer{font:800 38px/1.05 "Cabinet Grotesk",Inter,sans-serif;letter-spacing:-.02em;margin:10px 0 6px}
+  .why-rules{color:var(--muted);margin:0;max-width:620px}
+  .rules{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:9px}
+  .rules li{display:grid;grid-template-columns:28px 1fr;gap:12px;align-items:start;padding:11px 14px;border-radius:12px;border:1px solid var(--line);background:rgba(0,0,0,.14)}
+  .rules li.fail{border-color:rgba(255,107,74,.55);background:rgba(255,107,74,.08)}
+  .ic{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font:700 13px/1 Inter,sans-serif}
+  .ic.pass{background:rgba(168,214,114,.15);color:var(--good)} .ic.fail{background:rgba(255,107,74,.2);color:var(--bad)} .ic.wait{background:rgba(255,255,255,.07);color:var(--muted)}
+  .rt{font-weight:600}
+  .rd{color:var(--muted);font-size:13px;margin-top:1px}
+  .decide{border:1px solid var(--line2);border-radius:14px;padding:20px;background:rgba(0,0,0,.22);display:flex;flex-direction:column;gap:10px;align-self:start}
+  .decide h3{margin:0;font:700 19px/1.2 "Cabinet Grotesk",Inter,sans-serif}
+  .decide .small-print{color:var(--muted);font-size:13px;margin:0}
+  input{font:14px Inter,sans-serif;padding:12px 13px;border-radius:11px;border:1px solid var(--line2);background:#120f0d;color:var(--text)}
+  input::placeholder{color:var(--faint)}
+  .msg{font-size:13.5px;min-height:20px}
+  .msg .ok{color:var(--good)} .msg .no{color:var(--bad)}
+  .history{list-style:none;margin:4px 0 0;padding:10px 0 0;border-top:1px solid var(--line);display:grid;gap:6px}
+  .history li{font-size:12.5px;color:var(--muted)}
+  .history .h-k{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);font-weight:700}
+  .shake{animation:shake .5s}
+  @keyframes shake{15%,55%{transform:translateX(-7px)}35%,75%{transform:translateX(7px)}}
+
+  .foot{color:var(--faint);font-size:12.5px;margin-top:22px;display:flex;gap:18px;flex-wrap:wrap}
+
+  /* Entry motion */
+  .rise{animation:rise .7s var(--ease) both}
+  @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+
+  /* Toast */
+  .toast{position:fixed;left:50%;top:18px;transform:translate(-50%,-160%);z-index:90;padding:14px 18px;border-radius:14px;background:#0f0c0a;border:1px solid var(--line2);box-shadow:0 18px 50px rgba(0,0,0,.55);display:flex;gap:12px;align-items:flex-start;width:min(620px,calc(100vw - 32px));transition:transform .5s var(--ease)}
+  .toast.on{transform:translate(-50%,0)}
+  .toast.bad{border-color:rgba(255,107,74,.65)} .toast.good{border-color:rgba(168,214,114,.65)}
+  .toast b{display:block;font:700 16px/1.25 "Cabinet Grotesk",Inter,sans-serif}
+  .toast span{color:var(--muted);font-size:13.5px}
+
+  /* Tour */
+  .tour{position:fixed;inset:0;z-index:80;display:none}
+  .tour.on{display:block}
+  .tour-catch{position:absolute;inset:0}
+  .tour-hole{position:fixed;border-radius:18px;box-shadow:0 0 0 2px var(--accent),0 0 0 200vmax rgba(9,7,6,.8);pointer-events:none}
+  .tour-hole.center{box-shadow:0 0 0 200vmax rgba(9,7,6,.84)}
+  .tour.anim .tour-hole{transition:top .55s var(--ease),left .55s var(--ease),width .55s var(--ease),height .55s var(--ease)}
+  .tour-pop{position:fixed;width:420px;max-width:calc(100vw - 32px);background:#1F1A16;border:1px solid var(--line2);border-radius:16px;padding:20px 22px 16px;box-shadow:0 24px 70px rgba(0,0,0,.6)}
+  .tour.anim .tour-pop{transition:top .55s var(--ease),left .55s var(--ease)}
+  .tour-kicker{font-size:11.5px;color:var(--accent);font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+  .tour-pop h4{margin:6px 0 8px;font:800 23px/1.15 "Cabinet Grotesk",Inter,sans-serif;letter-spacing:-.01em}
+  .tour-body{color:#DCD2C7;font-size:14.5px;line-height:1.6}
+  .tour-body b{color:var(--text)}
+  .tour-body .sw{margin-right:4px}
+  .tour-nav{display:flex;align-items:center;gap:8px;margin-top:18px}
+  .dots{display:flex;gap:5px;flex:1}
+  .dots i{width:6px;height:6px;border-radius:3px;background:var(--line2);transition:width .3s var(--ease),background .3s}
+  .dots i.on{background:var(--accent);width:18px}
+  .tour-skip{background:none;border:0;color:var(--faint);font:500 13px Inter,sans-serif;cursor:pointer;padding:6px 4px}
+  .tour-skip:hover{color:var(--text)}
+  .fadeup{animation:rise .4s var(--ease) both}
+
+  @media (max-width:1020px){
+    .answer,.compare,.gate{grid-template-columns:1fr}
+    .flow{grid-template-columns:1fr 1fr}
+    .step:nth-child(2)::after{display:none}
+    .verdict-grid{grid-template-columns:1fr}
+  }
+  @media (max-width:680px){
+    .wrap{padding:16px 14px 40px}
+    .answer{padding:22px 20px}
+    .answer h1{font-size:31px}
+    .flow,.facts{grid-template-columns:1fr}
+    .step::after{display:none}
+    .endpoint{width:112px}.endpoint.dst{width:120px}.lane,.mid-label{left:128px;right:136px}.pill{left:130px}
+    .tabs{order:5;width:100%}.tab{flex:1;justify-content:center}
+    .tour-pop{left:16px!important;right:16px;bottom:16px;top:auto!important;width:auto}
+  }
+  @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
+        <rect x="3" y="5" width="18" height="4" rx="2" fill="#F3EDE4" opacity=".55"/>
+        <rect x="7" y="12" width="20" height="4" rx="2" fill="#F3EDE4" opacity=".8"/>
+        <rect x="5" y="20" width="24" height="9" rx="4.5" fill="#F3EDE4"/>
+        <circle cx="24.5" cy="24.5" r="3.2" fill="#FFB547"/>
+      </svg>
+      Spanlift
+    </div>
+    <span class="chip"><span class="live off" id="live"></span><span id="liveText">connecting…</span></span>
+    <nav class="tabs" id="tabs" aria-label="Experiments"></nav>
+    <span class="chip" id="roChip" hidden>read-only public demo</span>
+    <span class="spacer"></span>
+    <a class="btn small" id="shopLink" target="_blank" rel="noopener" hidden><span id="shopText">Open the shop</span>
+      <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2h6v6M10 2 3 9" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></a>
+    <button class="btn small primary" id="tourBtn" type="button">
+      <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="6" stroke="currentColor" stroke-width="1.6" fill="none"/><path d="M5.6 5.6 9.4 4.6 8.4 8.4 4.6 9.4z" fill="currentColor"/></svg>
+      Take the tour</button>
+  </header>
+
+  <!-- The answer, in one sentence -->
+  <section class="card answer rise" id="answer">
+    <div>
+      <div class="eyebrow">Live experiment · <span id="expName">Checkout v2</span></div>
+      <h1 id="headline">Connecting to the shop…</h1>
+      <p class="lede" id="lede"></p>
+      <div class="bet" id="betBox" hidden><span class="bet-k">The team’s bet</span><span class="bet-v" id="bet"></span></div>
+    </div>
+    <a class="gate-tile" id="gateTile" href="#gate">
+      <span class="gt-label" id="gtQ">Can v2 ship?</span>
+      <svg class="toggle" viewBox="0 0 124 66" aria-hidden="true">
+        <rect x="3" y="3" width="118" height="60" rx="30" fill="rgba(0,0,0,.28)" stroke="currentColor" stroke-opacity=".45" stroke-width="2"/>
+        <g class="knob">
+          <circle cx="33" cy="33" r="23" id="knobFill" fill="#8a7f76"/>
+          <g id="knobIcon"></g>
+        </g>
+      </svg>
+      <span class="gt-state" id="gtState">…</span>
+      <span class="gt-sub" id="gtSub"></span>
+      <span class="gt-link">See why ↓</span>
+    </a>
+  </section>
+
+  <!-- How it works, in four steps -->
+  <nav class="flow rise" id="flow" style="animation-delay:.08s" aria-label="How Spanlift works">
+    <a class="step" href="#s1"><span class="badge">1</span><div><div class="st" id="lxF1">Shoppers check out</div><div class="sv mono" id="f1">0</div><div class="sd">Flagsmith puts half on v2</div></div></a>
+    <a class="step" href="#s2"><span class="badge">2</span><div><div class="st">Spanlift measures each one</div><div class="sv mono" id="f2">0</div><div class="sd" id="lxF2">checkouts, live from the shop’s traces</div></div></a>
+    <a class="step" href="#s3"><span class="badge">3</span><div><div class="st">Flagsmith judges the test</div><div class="sv mono" id="f3">0</div><div class="sd" id="f3d">events accepted</div></div></a>
+    <a class="step" href="#gate" id="f4card"><span class="badge">4</span><div><div class="st">The gate decides</div><div class="sv" id="f4">…</div><div class="sd">a person makes the final call</div></div></a>
+  </nav>
+
+  <!-- 1 · Live checkouts -->
+  <section class="card rise" id="s1" style="animation-delay:.14s">
+    <div class="sec-head">
+      <span class="badge">1</span>
+      <div class="grow">
+        <h2 id="lxS1h">Shoppers are checking out right now</h2>
+        <p id="lxS1p">Each pill is one real checkout on its way to Flagsmith. The colour shows which checkout that shopper got; the number is how long it took.</p>
+      </div>
+      <button class="help" data-tour="3" type="button">? Explain</button>
+    </div>
+    <div class="legend" style="margin-bottom:12px">
+      <span><span class="sw" style="background:var(--control)"></span><span id="lxCur">Current checkout</span></span>
+      <span><span class="sw" style="background:var(--v2)"></span><span id="lxNu">New checkout (v2)</span></span>
+      <span><span class="sw" style="background:var(--bad)"></span><span id="lxFail">Failed checkout</span></span>
+    </div>
+    <div class="river" id="river">
+      <div class="endpoint src"><span class="k" id="lxSrcK">The shop</span><span class="n mono" id="checkouts">0</span><span class="l" id="lxSrc">checkouts measured</span></div>
+      <div class="mid-label" id="lxMid">Spanlift turns each checkout’s trace into experiment events →</div>
+      <div class="lane" style="top:52px"></div><div class="lane" style="top:88px"></div><div class="lane" style="top:124px"></div>
+      <div class="endpoint dst" id="sinkBox"><span class="k">Flagsmith</span><span class="n mono" id="accepted">0</span><span class="l">events accepted</span></div>
+    </div>
+    <div class="facts">
+      <div class="fact"><div class="k">Where the data comes from</div><div class="v" id="lxFrom">The shop’s existing <span class="term" tabindex="0" data-tip="A trace is the record each service already writes for every request: which steps ran and how long each took. Most production systems send them through OpenTelemetry.">OpenTelemetry traces</span></div></div>
+      <div class="fact"><div class="k" id="lxHowK">How a checkout knows its version</div><div class="v">The <span class="term" tabindex="0" data-tip="OpenFeature is the open standard for feature flags. Its tracing hook writes the flag and the variant a shopper got onto the trace, so every checkout is labelled automatically.">OpenFeature hook</span> tags it</div></div>
+      <div class="fact zero"><div class="k" id="lxZeroK">Tracking code added to the shop</div><div class="v">0 lines</div></div>
+    </div>
+  </section>
+
+  <!-- 2 · Side by side -->
+  <section class="card rise" id="s2" style="animation-delay:.2s">
+    <div class="sec-head">
+      <span class="badge">2</span>
+      <div class="grow">
+        <h2 id="lxS2h">Current checkout vs the new one (v2)</h2>
+        <p>What Spanlift has measured live, side by side. The official verdict comes from Flagsmith in step 3.</p>
+      </div>
+      <button class="help" data-tour="4" type="button">? Explain</button>
+    </div>
+    <div class="compare">
+      <div>
+        <table class="cmp" id="cmp"></table>
+        <div class="note" id="cmpNote">Live numbers since this bridge started.</div>
+      </div>
+      <div>
+        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:6px">
+          <div style="font-weight:600" id="lxHist">How long checkout takes</div>
+          <div class="legend"><span><span class="sw" style="background:var(--control)"></span>Current</span><span><span class="sw" style="background:var(--v2)"></span>v2</span></div>
+        </div>
+        <div class="chart" id="histBox">
+          <div class="hbar" id="hbar"></div>
+          <svg id="hist" viewBox="0 0 560 240" role="img" aria-label="Distribution of checkout times for the current checkout and v2"></svg>
+          <div class="tip" id="tip"></div>
+        </div>
+        <div class="note" id="histNote"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3 · Verdict -->
+  <section class="card rise" id="s3" style="animation-delay:.26s">
+    <div class="sec-head">
+      <span class="badge">3</span>
+      <div class="grow">
+        <h2>Flagsmith’s verdict</h2>
+        <p id="verdictMeta">Flagsmith Experimentation does the statistics on the events Spanlift sends.</p>
+      </div>
+      <button class="help" data-tour="5" type="button">? Explain</button>
+    </div>
+    <div class="verdict-grid" id="verdict"></div>
+  </section>
+
+  <!-- 4 · Gate -->
+  <section class="card gate rise" id="gate" style="animation-delay:.32s">
+    <div id="gateRules">
+      <div class="sec-head">
+        <span class="badge">4</span>
+        <div class="grow"><h2 id="lxGateH">The gate: can v2 ship to everyone?</h2></div>
+        <button class="help" data-tour="6" type="button">? Explain</button>
+      </div>
+      <div class="big-answer" id="bigAnswer">…</div>
+      <p class="why-rules">The experiment’s own goals, turned into hard rules in code. Flagsmith records these goals but does not enforce them at rollout; Spanlift does. <b>One red rule blocks the rollout.</b></p>
+      <ul class="rules" id="rules"></ul>
+    </div>
+    <div class="decide" id="decide">
+      <h3>A person makes the final call</h3>
+      <p class="small-print" id="decideHint">Either choice ends the experiment in Flagsmith. Spanlift then checks 25 brand-new shoppers to confirm they get the chosen checkout.</p>
+      <input id="approver" placeholder="Your name (signs the decision)" autocomplete="name" aria-label="Your name">
+      <button class="btn primary" id="approve" type="button" disabled>
+        <svg id="lockIcon" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><rect x="2.5" y="6" width="9" height="6.5" rx="1.5" fill="currentColor"/><path d="M4.5 6V4.5a2.5 2.5 0 0 1 5 0V6" stroke="currentColor" stroke-width="1.6" fill="none"/></svg>
+        <span id="lxShip">Ship v2 to everyone</span></button>
+      <button class="btn" id="keep" type="button" disabled>Keep the current checkout</button>
+      <div class="msg" id="gateMsg" aria-live="polite"></div>
+      <ul class="history" id="history" hidden></ul>
+    </div>
+  </section>
+
+  <div class="foot">
+    <span id="sinkState">Bridge: —</span>
+    <span>Flagsmith is the source of truth for the verdict and the rollout. This page reads it and asks a person.</span>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="assertive">
+  <span class="ic" id="toastIc"></span><div><b id="toastTitle"></b><span id="toastBody"></span></div>
+</div>
+
+<div class="tour" id="tour" role="dialog" aria-modal="true" aria-labelledby="tourTitle">
+  <div class="tour-catch"></div>
+  <div class="tour-hole" id="tourHole"></div>
+  <div class="tour-pop" id="tourPop">
+    <div class="tour-kicker" id="tourKicker"></div>
+    <h4 id="tourTitle"></h4>
+    <div class="tour-body" id="tourBody"></div>
+    <div class="tour-nav">
+      <div class="dots" id="tourDots"></div>
+      <button class="tour-skip" id="tourSkip" type="button">Skip</button>
+      <button class="btn small" id="tourBack" type="button">Back</button>
+      <button class="btn small primary" id="tourNext" type="button">Next</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const params = new URLSearchParams(location.search);
+const css = getComputedStyle(document.documentElement);
+const COLORS = { control: css.getPropertyValue('--control').trim(), v2: css.getPropertyValue('--v2').trim() };
+let S = null;
+
+// ---------- the words for each experiment ----------
+const TRACE_TIP = 'A trace is the record each service already writes for every request: which steps ran and how long each took. Most production systems send them through OpenTelemetry.';
+const GENAI_TIP = 'OpenTelemetry now has a standard for AI calls: every model call becomes a span named “chat (model)” with its token counts. OpenLLMetry (Traceloop) writes these automatically for OpenAI-compatible clients, here talking to Ollama.';
+const LEXICON = {
+  checkout_v2: {
+    tab: 'Checkout v2', title: 'is the new checkout safe to ship?', latency: 'checkout.latency_ms',
+    cur: 'Current checkout', nu: 'New checkout (v2)', curShort: 'current', nuShort: 'v2',
+    curName: 'the current checkout', nuName: 'the new checkout (v2)', nuSubj: 'v2', thing: 'checkout', things: 'checkouts', fail: 'Failed checkout', chosen: 'checkout',
+    testing: 'Testing a new checkout on half the shoppers.', watching: 'Watching every checkout.',
+    refuseTime: (c) => `The new checkout is <em class="bad">${c}</em>, so it’s blocked.`,
+    f1: 'Shoppers check out', f2: 'checkouts, live from the shop’s traces', app: 'shop',
+    s1h: 'Shoppers are checking out right now',
+    s1p: 'Each pill is one real checkout on its way to Flagsmith. The colour shows which checkout that shopper got; the number is how long it took.',
+    srcK: 'The shop', src: 'checkouts measured', mid: 'Spanlift turns each checkout’s trace into experiment events →',
+    from: `The shop’s existing <span class="term" tabindex="0" data-tip="${TRACE_TIP}">OpenTelemetry traces</span>`,
+    howK: 'How a checkout knows its version', zeroK: 'Tracking code added to the shop',
+    s2h: 'Current checkout vs the new one (v2)', hist: 'How long checkout takes',
+    gateQ: 'Can v2 ship?', gateH: 'The gate: can v2 ship to everyone?', ship: 'Ship v2 to everyone', keep: 'Keep the current checkout',
+    intro: 'An online shop is testing a <b>new checkout (v2)</b> on half of its shoppers. Spanlift watches every real checkout, lets <b>Flagsmith</b> judge whether v2 is better, and <b>stops v2 from shipping</b> if it hurts shoppers.',
+    open: 'Open the shop', port: 8080,
+  },
+  assistant_model: {
+    tab: 'AI assistant', title: 'can the shop’s AI switch to a smaller model?', latency: 'assistant.answer_ms',
+    cur: 'Current model (1.5B)', nu: 'Smaller model (v2, 0.5B)', curShort: 'current', nuShort: 'smaller',
+    curName: 'the current model', nuName: 'the smaller model (v2)', nuSubj: 'the smaller model', thing: 'answer', things: 'answers', fail: 'Failed answer', chosen: 'model',
+    testing: 'Testing a 3× smaller AI model on half the shoppers.', watching: 'Watching every AI answer.',
+    refuseTime: (c) => `The smaller model is <em class="bad">${c}</em>, so it’s blocked.`,
+    f1: 'Shoppers ask the AI', f2: 'answers, live from the AI’s traces', app: 'assistant',
+    s1h: 'Shoppers are asking the AI assistant right now',
+    s1p: 'Each pill is one AI answer on its way to Flagsmith. The colour shows which model answered; the number is how long it took.',
+    srcK: 'The AI assistant', src: 'answers measured', mid: 'Spanlift turns each answer’s trace into experiment events →',
+    from: `Standard <span class="term" tabindex="0" data-tip="${GENAI_TIP}">GenAI traces</span> from OpenLLMetry`,
+    howK: 'How an answer knows its model',
+    zeroK: '<span class="term" tabindex="0" data-tip="The assistant grades each catalog question against the catalog and writes 1 or 0 on its span. That is its own quality check, not tracking code.">Spanlift code in the assistant</span>',
+    s2h: 'Current model vs the smaller one (v2)', hist: 'How long an answer takes',
+    gateQ: 'Can the smaller model ship?', gateH: 'The gate: can the smaller model answer everyone?', ship: 'Switch everyone to the smaller model', keep: 'Keep the current model',
+    intro: 'The shop’s <b>AI assistant</b> answers questions about products. The team is testing a <b>model 3× smaller</b> (Qwen2.5 0.5B instead of 1.5B) on half of the shoppers. Spanlift reads the AI’s traces, lets <b>Flagsmith</b> judge, and <b>stops the switch</b> if answers get worse.',
+    open: 'Open the assistant', port: 7088,
+  },
+};
+let FLAG = params.get('flag') || 'checkout_v2';
+let LEX = LEXICON[FLAG] || LEXICON.checkout_v2;
+const LABEL = () => ({ control: LEX.cur, v2: LEX.nu });
+const SHORT = () => ({ control: LEX.curShort, v2: LEX.nuShort });
+function applyLex() {
+  document.title = `Spanlift — ${LEX.title}`;
+  const set = (id, html) => { const el = $(id); if (el) el.innerHTML = html; };
+  set('gtQ', LEX.gateQ); set('lxF1', LEX.f1); set('lxF2', LEX.f2); set('lxS1h', LEX.s1h); set('lxS1p', LEX.s1p);
+  set('lxCur', LEX.cur); set('lxNu', LEX.nu); set('lxFail', LEX.fail); set('lxSrcK', LEX.srcK); set('lxSrc', LEX.src); set('lxMid', LEX.mid);
+  set('lxFrom', LEX.from); set('lxHowK', LEX.howK); set('lxZeroK', LEX.zeroK); set('lxS2h', LEX.s2h); set('lxHist', LEX.hist);
+  set('lxGateH', LEX.gateH); set('lxShip', LEX.ship); set('keep', LEX.keep); set('shopText', LEX.open);
+  $('hist').setAttribute('aria-label', `Distribution of ${LEX.thing} times for ${LEX.curName} and ${LEX.nuName}`);
+}
+
+// ---------- formatting ----------
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const strip = (h) => String(h).replace(/<[^>]+>/g, '');
+const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
+const fmt = (n, d = 0) => (n == null || Number.isNaN(n) ? '—' : Number(n).toLocaleString('en-US', { maximumFractionDigits: d, minimumFractionDigits: d }));
+const ms = (v) => (v == null ? '—' : v >= 1000 ? `${fmt(v / 1000, 1)} s` : `${fmt(v)} ms`);
+const pct = (p) => (p == null ? '—' : p > 0.999 ? 'over 99.9%' : p < 0.001 ? 'under 0.1%' : `${fmt(p * 100, p > 0.99 || p < 0.01 ? 1 : 0)}%`);
+const clock = (t) => new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+// ---------- plain language for Flagsmith metrics ----------
+const NAMES = { 'Checkout latency (ms)': 'Checkout time', 'Answer time (ms)': 'Answer time' };
+const plainName = (m) => NAMES[m.name] || m.name.replace(/\s*\(.*?\)/g, '').trim();
+const isTime = (m) => /latency|time|duration|\(ms\)/i.test(m.name);
+const num = (mag) => (mag < 10 ? fmt(mag, 1) : fmt(mag));
+function change(m, lift) {
+  if (lift == null) return null;
+  const mag = Math.abs(lift) * 100;
+  if (mag < 0.05) return 'no change';
+  const up = lift > 0;
+  return `${num(mag)}% ${isTime(m) ? (up ? 'slower' : 'faster') : up ? 'higher' : 'lower'}`;
+}
+function ruleName(m) {
+  if (m.role === 'primary') return `${plainName(m)} must improve (the goal)`;
+  if (isTime(m)) return `${plainName(m)} must not get slower`;
+  return `${plainName(m)} must not ${m.expected === 'not_increase' || m.expected === 'decrease' ? 'go up' : 'go down'}`;
+}
+function rangeText(m) {
+  const [a, b] = m.ci;
+  if (Math.abs(a) < 5e-4 && Math.abs(b) < 5e-4) return 'Exactly the same in both groups.';
+  if ((a > 0) === (b > 0)) {
+    const word = change(m, a).split(' ').pop();
+    const lo = Math.min(Math.abs(a), Math.abs(b)) * 100, hi = Math.max(Math.abs(a), Math.abs(b)) * 100;
+    return `The real effect is most likely ${num(lo)}–${num(hi)}% ${word} (95% range).`;
+  }
+  return `The real effect could be anywhere from ${change(m, a)} to ${change(m, b)}, so it isn’t clear yet.`;
+}
+const primaryOf = (g) => (g?.metrics || []).find((m) => m.role === 'primary');
+const liveShoppers = (s) => Object.values(s?.flags?.[s.flag || FLAG] || {}).reduce((a, v) => a + (v.exposures || 0), 0);
+const be = (name) => (/s$/i.test(name) ? 'are' : 'is');
+
+// One plain-English story for the whole page, derived from the gate's verdict.
+function story(s) {
+  if (!s) return { tone: 'wait', h1: 'Connecting to the shop…', lede: '', tile: '…', sub: '' };
+  const g = s.gate;
+  if (!g) return { tone: 'wait', h1: LEX.watching, lede: 'The gate isn’t connected to Flagsmith on this server, so nothing can be approved here.', tile: 'OFF', sub: 'Gate not configured' };
+  if (g.decision === 'error') return { tone: 'wait', h1: 'Can’t reach Flagsmith right now.', lede: `Spanlift keeps retrying every 15 seconds. (${esc(g.error)})`, tile: 'OFFLINE', sub: 'Retrying' };
+  const p = primaryOf(g);
+  const total = p ? p.n.control + (p.n[g.variant] || 0) : liveShoppers(s);
+  if (g.decision === 'done') {
+    const last = (s.gateLog || []).filter((e) => e.outcome === 'rolled_out').at(-1);
+    const who = last ? (last.choice === 'variant' ? LEX.nuName : LEX.curName) : null;
+    return {
+      tone: 'done',
+      h1: who ? `Decided: everyone now gets <em class="good">${who}</em>.` : 'This experiment is finished.',
+      lede: last ? `${esc(last.approver)} decided at ${clock(last.at)}. Spanlift then checked ${last.verification.matching} of ${last.verification.samples} brand-new shoppers${last.verification.ok ? `: every one gets the chosen ${LEX.chosen}.` : '. Some did not match, so check Flagsmith.'}` : 'The decision was recorded in Flagsmith.',
+      tile: 'DECIDED', sub: who ? `Everyone gets ${who}` : 'Experiment completed',
+    };
+  }
+  if (!g.experiment) return { tone: 'wait', h1: 'No experiment is running.', lede: 'Start one in Flagsmith and Spanlift picks it up within 15 seconds.', tile: 'IDLE', sub: 'Nothing to judge' };
+  const fail = g.checks.find((c) => c.status === 'fail');
+  if (g.decision === 'refuse' && fail) {
+    if (fail.id === 'srm') return { tone: 'refuse', h1: `The 50/50 split is broken, so <em class="bad">${LEX.nuSubj} is blocked</em>.`, lede: 'The shoppers Flagsmith saw don’t match the split it planned. Results from a broken split can’t be trusted.', tile: 'BLOCKED', sub: 'Traffic split is broken' };
+    const m = g.metrics.find((x) => x.id === fail.metric);
+    const c = change(m, m.lift);
+    return {
+      tone: 'refuse',
+      h1: isTime(m) ? LEX.refuseTime(c) : `${plainName(m)} ${be(plainName(m))} <em class="bad">${c}</em> with ${LEX.nuSubj}, so it’s blocked.`,
+      lede: `Flagsmith compared ${fmt(total)} shoppers and is ${pct(m.pViolates)} sure this is real, not chance. Nobody can roll out ${LEX.nuSubj} while this rule is red. A person can still end the test and keep ${LEX.curName}.`,
+      tile: 'BLOCKED', sub: `${plainName(m)}: ${c}`,
+    };
+  }
+  if (g.decision === 'ship' && p) return {
+    tone: 'ship',
+    h1: `${plainName(p)} ${be(plainName(p))} <em class="good">${change(p, p.lift)}</em> with ${LEX.nuSubj}, and no rule broke.`,
+    lede: `The gate has cleared ${LEX.nuSubj}. It still ships only when a person approves it below.`,
+    tile: 'CLEARED', sub: 'Waiting for a person to approve',
+  };
+  const ev = g.checks.find((c) => c.id === 'evidence');
+  if (!p || !g.metrics.length) return { tone: 'wait', h1: LEX.testing, lede: 'Flagsmith hasn’t computed results yet. It refreshes them every few minutes.', tile: 'WAITING', sub: 'Collecting evidence' };
+  if (ev?.status === 'wait') {
+    const nMin = Math.min(p.n.control, p.n[g.variant] || 0);
+    return { tone: 'wait', h1: LEX.testing, lede: `Flagsmith needs ${g.rules.minPerVariant} shoppers in each group before it judges. The smaller group has ${nMin} so far.`, tile: 'WAITING', sub: 'Collecting evidence' };
+  }
+  return {
+    tone: 'wait',
+    h1: `Nothing broke yet, but ${LEX.nuSubj} hasn’t proven it’s better.`,
+    lede: `${plainName(p)} so far: ${change(p, p.lift)}, with a ${pct(p.pBetter)} chance ${LEX.nuSubj} is better. The gate needs ${pct(g.rules.primaryWin)} before anyone can ship it.`,
+    tile: 'NOT YET', sub: `${cap(LEX.nuSubj)} hasn’t won yet`,
+  };
+}
+
+// ---------- counters ----------
+function animateNumber(el, to) {
+  const from = Number(el.dataset.v || 0);
+  if (from === to) return;
+  el.dataset.v = to;
+  const t0 = performance.now(), dur = 700, token = (el._anim = Symbol());
+  const step = (t) => {
+    if (el._anim !== token) return; // a newer animation (or an experiment switch) took over
+    const p = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - p, 3);
+    el.textContent = fmt(from + (to - from) * e);
+    if (p < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
+// ---------- 0 · answer + tile ----------
+const ICONS = {
+  lock: '<rect x="25" y="32" width="16" height="12" rx="2.5" fill="#1a1410"/><path d="M28 32v-3.5a5 5 0 0 1 10 0V32" stroke="#1a1410" stroke-width="2.6" fill="none"/>',
+  check: '<path d="M23.5 33.5l6.5 6.5 12-13" stroke="#1a1410" stroke-width="3.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
+  dots: '<circle cx="25" cy="33" r="2.6" fill="#1a1410"/><circle cx="33" cy="33" r="2.6" fill="#1a1410"/><circle cx="41" cy="33" r="2.6" fill="#1a1410"/>',
+};
+function renderAnswer(s) {
+  const st = story(s), g = s.gate;
+  if (g?.experiment?.name) $('expName').textContent = g.experiment.name;
+  $('headline').innerHTML = st.h1;
+  $('lede').innerHTML = st.lede;
+  if (g?.experiment?.hypothesis) { $('betBox').hidden = false; $('bet').textContent = g.experiment.hypothesis; }
+  const tile = $('gateTile');
+  tile.className = `gate-tile ${st.tone}${st.tone === 'ship' || st.tone === 'done' ? ' on' : ''}`;
+  $('gtState').textContent = st.tile;
+  $('gtSub').textContent = st.sub;
+  $('knobFill').setAttribute('fill', st.tone === 'refuse' ? '#FF6B4A' : st.tone === 'ship' || st.tone === 'done' ? '#A8D672' : '#8a7f76');
+  $('knobIcon').innerHTML = st.tone === 'refuse' ? ICONS.lock : st.tone === 'ship' || st.tone === 'done' ? ICONS.check : ICONS.dots;
+  const f4 = $('f4card');
+  f4.className = `step ${st.tone}`;
+  $('f4').textContent = st.tile;
+}
+
+// ---------- 1 · river ----------
+const seen = new Set();
+function river(feed) {
+  const box = $('river');
+  const lanes = box.querySelectorAll('.lane');
+  const src = box.querySelector('.endpoint.src'), dst = $('sinkBox');
+  const start = src.offsetLeft + src.offsetWidth + 6, end = dst.offsetLeft - 8;
+  let k = 0, arrived = 0;
+  for (const o of feed) {
+    if (o.type !== 'metric' || o.event !== LEX.latency || o.flag !== FLAG) continue;
+    const key = o.traceId + o.event;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    if (seen.size > 4000) seen.clear();
+    const p = document.createElement('div');
+    p.className = 'pill ' + (o.status === 'error' ? 'err' : o.variant === 'v2' ? 'v2' : 'control');
+    p.textContent = o.status === 'error' ? `${SHORT()[o.variant] || o.variant} · failed` : `${SHORT()[o.variant] || o.variant} · ${ms(o.value)}`;
+    const lane = lanes[k % lanes.length];
+    p.style.top = (lane.offsetTop - 11) + 'px';
+    p.style.left = start + 'px';
+    box.appendChild(p);
+    p.style.setProperty('--to', Math.max(40, end - start - p.offsetWidth) + 'px');
+    const delay = k * 0.6;
+    p.style.animationDelay = delay + 's';
+    setTimeout(() => p.remove(), 5800 + delay * 1000);
+    setTimeout(() => { dst.classList.remove('bump'); void dst.offsetWidth; dst.classList.add('bump'); }, 5000 + delay * 1000);
+    k++; arrived++;
+  }
+}
+
+// ---------- 2 · compare ----------
+function diffRatio(a, b, lowerIsBetter, unitWord) {
+  if (a == null || b == null || !a) return '';
+  const r = b / a, d = r - 1;
+  if (Math.abs(d) < 0.02) return '<span class="diff same">≈ same</span>';
+  const worse = lowerIsBetter ? d > 0 : d < 0;
+  const words = unitWord === 'time' ? (d > 0 ? 'slower' : 'faster') : unitWord === 'size' ? (d > 0 ? 'longer' : 'shorter') : d > 0 ? 'higher' : 'lower';
+  const amount = unitWord === 'time' && r >= 2 ? `${fmt(r, 1)}× as slow` : unitWord === 'time' && r <= 0.5 ? `${fmt(1 / r, 1)}× as fast` : `${num(Math.abs(d) * 100)}% ${words}`;
+  return `<span class="diff ${worse ? 'bad' : 'good'}">${worse ? '▼' : '▲'} ${amount}</span>`;
+}
+const MIN_LIVE = 50; // same floor Flagsmith uses before it judges
+function renderCompare(variants) {
+  const c = variants.control, v = variants.v2;
+  const early = Math.min(c?.exposures || 0, v?.exposures || 0) < MIN_LIVE;
+  const get = (x, ev, k) => x?.metrics?.[ev]?.[k] ?? null;
+  const ptsDiff = (rc, rv) => (rc == null || rv == null ? '' : Math.abs(rv - rc) < 0.005 ? '<span class="diff same">≈ same</span>'
+    : `<span class="diff ${rv < rc ? 'bad' : 'good'}">${rv < rc ? '▼' : '▲'} ${fmt(Math.abs(rv - rc) * 100, 1)} pts ${rv < rc ? 'lower' : 'higher'}</span>`);
+  const pc = (x) => (x == null ? '—' : fmt(x * 100, 1) + '%');
+  const L = LEX.latency;
+  const shoppers = ['Shoppers', 'in each group', fmt(c?.exposures ?? 0), fmt(v?.exposures ?? 0), ''];
+  let rows;
+  if (FLAG === 'assistant_model') {
+    const ok = (x) => get(x, 'assistant.correct', 'mean');
+    const tok = (x) => get(x, 'assistant.output_tokens', 'mean');
+    rows = [shoppers,
+      ['Average answer time', 'what Flagsmith judges on', ms(get(c, L, 'mean')), ms(get(v, L, 'mean')), diffRatio(get(c, L, 'mean'), get(v, L, 'mean'), true, 'time')],
+      ['Typical answer time', 'half of answers are faster', ms(get(c, L, 'p50')), ms(get(v, L, 'p50')), diffRatio(get(c, L, 'p50'), get(v, L, 'p50'), true, 'time')],
+      ['Correct answers', 'questions checked against the catalog', pc(ok(c)), pc(ok(v)), ptsDiff(ok(c), ok(v))],
+      ['Answer length', 'tokens the model wrote (cost)', fmt(tok(c), 0), fmt(tok(v), 0), diffRatio(tok(c), tok(v), true, 'size')],
+    ];
+  } else {
+    const rate = (x) => { const d = x?.metrics?.['order.completed']?.n || 0, f = x?.metrics?.['order.failed']?.n || 0; return d + f ? d / (d + f) : null; };
+    rows = [shoppers,
+      ['Average checkout time', 'what Flagsmith judges on', ms(get(c, L, 'mean')), ms(get(v, L, 'mean')), diffRatio(get(c, L, 'mean'), get(v, L, 'mean'), true, 'time')],
+      ['Typical checkout time', 'half of checkouts are faster', ms(get(c, L, 'p50')), ms(get(v, L, 'p50')), diffRatio(get(c, L, 'p50'), get(v, L, 'p50'), true, 'time')],
+      ['Orders that went through', 'completed vs failed', pc(rate(c)), pc(rate(v)), ptsDiff(rate(c), rate(v))],
+      ['Average order value', 'in the shopper’s currency, mostly USD', fmt(get(c, 'order.revenue', 'mean'), 0), fmt(get(v, 'order.revenue', 'mean'), 0), diffRatio(get(c, 'order.revenue', 'mean'), get(v, 'order.revenue', 'mean'), false, 'money')],
+    ];
+  }
+  $('cmp').innerHTML = `<thead><tr><th></th><th><span class="sw" style="background:var(--control)"></span>${cap(LEX.curShort)}</th><th><span class="sw" style="background:var(--v2)"></span>${LEX.nuShort === 'v2' ? 'v2' : cap(LEX.nuShort) + ' (v2)'}</th><th>v2 vs current</th></tr></thead><tbody>`
+    + rows.map(([k, hint, a, b, d], i) => `<tr><td>${k}<span class="hint">${hint}</span></td><td>${a}</td><td>${b}</td><td>${i > 0 && early ? '<span class="diff same">too early</span>' : d || '<span class="diff same">—</span>'}</td></tr>`).join('') + '</tbody>';
+  $('cmpNote').textContent = early
+    ? `Live numbers since this bridge started. Differences show once each group has ${MIN_LIVE} shoppers (the same minimum Flagsmith uses).`
+    : 'Live numbers since this bridge started.';
+}
+
+// Overlaid histogram of checkout time (share of each group per time bucket).
+let HIST = null;
+const W = 560, H = 240, PL = 10, PR = 10, PT = 46, PB = 30;
+function niceStep(raw) { const p = Math.pow(10, Math.floor(Math.log10(raw))); const f = raw / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p; }
+function histogram(variants) {
+  const svg = $('hist');
+  const LATENCY = LEX.latency;
+  const names = ['control', 'v2'].filter((n) => variants[n]?.metrics?.[LATENCY]?.hist);
+  if (!names.length) { HIST = null; svg.innerHTML = `<text x="${W / 2}" y="${H / 2}" text-anchor="middle">Waiting for ${LEX.things}…</text>`; $('histNote').textContent = ''; return; }
+  const h0 = variants[names[0]].metrics[LATENCY].hist;
+  const bins = h0.counts.length, width = h0.width, maxV = bins * width;
+  const share = {}, over = {};
+  for (const n of names) { const h = variants[n].metrics[LATENCY].hist; const t = h.total || h.counts.reduce((a, b) => a + b, 0) || 1; share[n] = h.counts.map((x) => x / t); over[n] = (h.over || 0) / t; }
+  const max = Math.max(...names.flatMap((n) => share[n])) || 1;
+  const pw = W - PL - PR, ph = H - PT - PB, bw = pw / bins;
+  const X = (v) => PL + (v / maxV) * pw;
+  let out = `<line x1="${PL}" x2="${W - PR}" y1="${PT + ph}" y2="${PT + ph}" stroke="#3D342D" stroke-width="1"/>`;
+  for (const n of names) {
+    let d = `M ${PL} ${PT + ph}`;
+    share[n].forEach((y, i) => { const x = PL + i * bw, yy = PT + ph - (y / max) * ph; d += ` L ${x.toFixed(1)} ${yy.toFixed(1)} L ${(x + bw).toFixed(1)} ${yy.toFixed(1)}`; });
+    d += ` L ${W - PR} ${PT + ph} Z`;
+    out += `<path d="${d}" fill="${COLORS[n]}" fill-opacity=".2" stroke="${COLORS[n]}" stroke-width="2" stroke-linejoin="round"/>`;
+  }
+  // Median markers, labelled in text ink with a colour swatch.
+  names.forEach((n, k) => {
+    const p50 = variants[n].metrics[LATENCY].p50; if (p50 == null) return;
+    const x = Math.min(W - PR, X(p50)), y = 14 + k * 18, right = x > W - 170;
+    out += `<line x1="${x}" x2="${x}" y1="${y + 6}" y2="${PT + ph}" stroke="${COLORS[n]}" stroke-width="2" stroke-dasharray="4 4"/>`;
+    out += `<circle cx="${right ? x - 8 : x + 8}" cy="${y}" r="4.5" fill="${COLORS[n]}"/>`;
+    out += `<text class="lab" x="${right ? x - 17 : x + 17}" y="${y + 4}" text-anchor="${right ? 'end' : 'start'}">typical ${SHORT()[n]}: ${ms(p50)}</text>`;
+  });
+  const step = niceStep(maxV / 5);
+  for (let v = 0; v <= maxV + 1e-6; v += step) {
+    const x = X(v); const anchor = v === 0 ? 'start' : x > W - 30 ? 'end' : 'middle';
+    out += `<line x1="${x}" x2="${x}" y1="${PT + ph}" y2="${PT + ph + 4}" stroke="#3D342D"/><text x="${x}" y="${H - 8}" text-anchor="${anchor}">${ms(v)}</text>`;
+  }
+  svg.innerHTML = out;
+  HIST = { names, share, bins, width, bw };
+  const overTxt = names.filter((n) => over[n] > 0).map((n) => `${fmt(over[n] * 100, 1)}% of ${SHORT()[n]}`).join(' and ');
+  $('histNote').textContent = `Further right = slower. Dashed line = a typical ${LEX.thing}.${overTxt ? ` Not shown: ${overTxt} ${LEX.things} took longer than ${ms(maxV)}.` : ''}`;
+}
+$('hist').addEventListener('pointermove', (e) => {
+  if (!HIST) return;
+  const r = e.currentTarget.getBoundingClientRect(), scale = r.width / W;
+  const vx = (e.clientX - r.left) / scale, i = Math.floor((vx - PL) / HIST.bw);
+  if (i < 0 || i >= HIST.bins) return hideTip();
+  const hb = $('hbar'); hb.style.left = ((PL + i * HIST.bw) * scale) + 'px'; hb.style.width = (HIST.bw * scale) + 'px'; hb.style.opacity = 1;
+  hb.style.top = (PT * scale) + 'px'; hb.style.bottom = (PB * scale) + 'px';
+  const tip = $('tip');
+  tip.innerHTML = `<b>${ms(i * HIST.width)} – ${ms((i + 1) * HIST.width)}</b><br>` + HIST.names.map((n) => `<span class="sw" style="background:${COLORS[n]}"></span>${LABEL()[n]}: ${fmt(HIST.share[n][i] * 100, 1)}% of ${LEX.things}`).join('<br>');
+  tip.style.left = (e.clientX - r.left) + 'px'; tip.style.top = (e.clientY - r.top) + 'px'; tip.classList.add('on');
+});
+const hideTip = () => { $('tip').classList.remove('on'); $('hbar').style.opacity = 0; };
+$('hist').addEventListener('pointerleave', hideTip);
+
+// ---------- 3 · verdict ----------
+function renderVerdict(g) {
+  const el = $('verdict');
+  if (!g?.metrics?.length) {
+    el.innerHTML = `<div class="empty">${g?.decision === 'error' ? 'Flagsmith is unreachable right now.' : g?.decision === 'done' ? 'The experiment is finished; Flagsmith keeps the final results.' : 'Waiting for Flagsmith’s first results. It needs 50 shoppers in each group.'}</div>`;
+    return;
+  }
+  const p = primaryOf(g);
+  $('verdictMeta').textContent = `Computed by Flagsmith Experimentation${g.asOf ? ' at ' + clock(g.asOf) : ''} from ${fmt(p.n.control + (p.n[g.variant] || 0))} shoppers. Each bar shows where the real effect most likely sits.`;
+  const R = Math.max(0.1, ...g.metrics.flatMap((m) => (m.ci || []).map((v) => Math.abs(v) * 1.15)));
+  const X = (v) => Math.max(0, Math.min(100, 50 + (v / R) * 50));
+  el.innerHTML = g.metrics.map((m) => {
+    const sign = m.direction === 'down' ? -1 : 1; // right = better, for every measure
+    const viol = m.pViolates != null && m.pViolates >= g.rules.guardrailBad;
+    const win = m.role === 'primary' && m.pBetter != null && m.pBetter >= g.rules.primaryWin;
+    const noneEither = m.lift == null && m.aggregation === 'occurrence' && m.mean.control === 0 && (m.mean[g.variant] ?? 0) === 0;
+    const c = change(m, m.lift);
+    const tone = viol ? 'bad' : win ? 'good' : '';
+    const noneV2 = m.lift == null && m.aggregation === 'occurrence' && m.mean.control > 0 && (m.mean[g.variant] ?? 0) === 0;
+    const res = noneEither || noneV2 ? 'None' : c == null ? 'Too early' : cap(c);
+    let why;
+    if (noneEither) why = 'None in either group.';
+    else if (noneV2) why = `None with ${LEX.nuSubj}, against ${fmt(m.mean.control * 100, 1)}% of shoppers on ${LEX.curName}.`;
+    else if (m.lift == null) why = 'Flagsmith needs more data for this one.';
+    else if (viol) why = `Flagsmith is ${pct(m.pViolates)} sure ${LEX.nuSubj} is worse here.`;
+    else if (m.role === 'primary') why = `${cap(pct(m.pBetter))} chance ${LEX.nuSubj} is better. It needs ${pct(g.rules.primaryWin)} to count as a win.`;
+    else if (c === 'no change') why = 'Identical in both groups.';
+    else why = 'Within the limit.';
+    let bar = '';
+    if (m.ci) {
+      const a = X(sign * m.ci[0]), b = X(sign * m.ci[1]), lo = Math.min(a, b), hi = Math.max(a, b);
+      bar = `<div class="range" title="Flagsmith’s 95% range: ${esc(change(m, m.ci[0]))} to ${esc(change(m, m.ci[1]))}">
+          <div class="zone w"></div><div class="zone b"></div><div class="track"></div><div class="zero"></div>
+          <div class="band ${tone}" style="left:${lo}%;width:${Math.max(0.8, hi - lo)}%"></div>
+          <div class="pt" style="left:${X(sign * m.lift)}%"></div></div>
+        <div class="range-labels"><span>◂ worse</span><span>no change</span><span>better ▸</span></div>
+        <div class="range-txt">${rangeText(m)}</div>`;
+    }
+    return `<div class="mcard ${tone}">
+      <div class="mrole ${m.role === 'primary' ? 'goal' : ''}">${m.role === 'primary' ? 'The goal' : 'Guardrail · must not get worse'}</div>
+      <div class="mtop"><span class="mname">${esc(plainName(m))}</span><span class="mres ${tone}">${res}</span></div>
+      <div class="mwhy">${why}</div>${bar}</div>`;
+  }).join('');
+}
+
+// ---------- 4 · gate ----------
+function ruleItems(g) {
+  const byId = new Map((g.metrics || []).map((m) => [m.id, m]));
+  const p = primaryOf(g);
+  return (g.checks || []).map((c) => {
+    const m = byId.get(c.metric);
+    let t = c.label, d = '';
+    if (c.id === 'evidence' && p) { t = 'Enough shoppers in both groups'; d = `${fmt(p.n.control)} on ${LEX.curName}, ${fmt(p.n[g.variant] || 0)} on ${LEX.nuSubj} (needs ${g.rules.minPerVariant} each)`; }
+    else if (c.id === 'srm') {
+      t = 'The 50/50 split is fair';
+      const counts = p ? `${fmt(p.n.control)} vs ${fmt(p.n[g.variant] || 0)}` : '';
+      d = c.status === 'pass' ? (c.computed ? `${counts} is normal chance (p = ${fmt(c.p, 2)}). Flagsmith returned no split check, so Spanlift ran it on Flagsmith’s own counts.` : 'Shoppers were split the way Flagsmith planned')
+        : c.status === 'wait' ? 'Nothing to check yet'
+        : `${counts} is too uneven to be chance${c.computed ? ' (checked by Spanlift on Flagsmith’s counts)' : ''}, so the results can’t be trusted`;
+    }
+    else if (c.id.startsWith('guardrail:') && m) {
+      t = ruleName(m);
+      if (c.status === 'fail') d = `It got ${change(m, m.lift)}. Flagsmith is ${pct(m.pViolates)} sure.`;
+      else if (c.status === 'pass') d = m.lift == null ? (m.mean.control > 0 && !m.mean[g.variant] ? `None with ${LEX.nuSubj} (${fmt(m.mean.control * 100, 1)}% of shoppers on ${LEX.curName})` : 'None in either group') : change(m, m.lift) === 'no change' ? 'No change' : `${cap(change(m, m.lift))}, within the limit`;
+      else d = 'Not enough data yet';
+    } else if (c.id === 'primary' && m) {
+      t = ruleName(m);
+      d = c.status === 'pass' ? `${cap(change(m, m.lift))}, ${pct(m.pBetter)} chance ${LEX.nuSubj} is better`
+        : m.pBetter == null ? 'Not enough data yet' : `${cap(change(m, m.lift))} so far, ${pct(m.pBetter)} chance ${LEX.nuSubj} is better (needs ${pct(g.rules.primaryWin)})`;
+    } else if (c.id === 'fresh') { t = 'Results are fresh'; d = 'Flagsmith’s results are old; refreshing'; }
+    return { status: c.status, t, d };
+  }).sort((a, b) => ({ fail: 0, wait: 1, pass: 2 }[a.status] - { fail: 0, wait: 1, pass: 2 }[b.status]));
+}
+function renderGate(s) {
+  const g = s.gate, st = story(s);
+  const card = $('gate');
+  card.className = `card gate ${st.tone === 'refuse' ? 'refuse' : st.tone === 'ship' ? 'ship' : ''}`;
+  const big = $('bigAnswer');
+  big.className = `big-answer ${st.tone === 'refuse' ? 'bad' : st.tone === 'ship' || st.tone === 'done' ? 'good' : ''}`;
+  big.textContent = { refuse: `No. ${cap(LEX.nuSubj)} is blocked.`, ship: 'Yes, once a person approves.', done: 'Decided.', wait: 'Not yet.' }[st.tone] || 'Not yet.';
+  const icon = { pass: '✓', fail: '✕', wait: '…' };
+  $('rules').innerHTML = g ? ruleItems(g).map((r) => `<li class="${r.status}"><span class="ic ${r.status}" aria-label="${r.status}">${icon[r.status] || ''}</span><div><div class="rt">${esc(r.t)}</div>${r.d ? `<div class="rd">${esc(r.d)}</div>` : ''}</div></li>`).join('') : '';
+  const live = g && g.decision !== 'done' && g.decision !== 'error' && g.experiment && !s.readonly;
+  $('approve').disabled = !live; // stays clickable when refused: the server refuses in code, on camera
+  $('keep').disabled = !live;
+  $('lockIcon').style.display = st.tone === 'ship' ? 'none' : '';
+  if (s.readonly) $('decideHint').textContent = `This is the read-only public demo, so the buttons are switched off. In the video, “${LEX.ship}” is refused by the server and “${LEX.keep}” ends the experiment.`;
+  else if (st.tone === 'refuse') $('decideHint').innerHTML = `Try <b>“${LEX.ship}”</b> anyway: the server refuses it, not just this page. <b>“${LEX.keep}”</b> ends the experiment in Flagsmith, then Spanlift checks 25 brand-new shoppers to confirm.`;
+  else $('decideHint').textContent = `Either choice ends the experiment in Flagsmith. Spanlift then checks 25 brand-new shoppers to confirm they get the chosen ${LEX.chosen}.`;
+  const log = (s.gateLog || []).slice().reverse();
+  $('history').hidden = !log.length;
+  $('history').innerHTML = '<li class="h-k">Decision history</li>' + log.map((e) => e.outcome === 'refused'
+    ? `<li><span class="mono">${clock(e.at)}</span> · ${esc(e.approver)} tried to ship ${LEX.nuSubj} → <span style="color:var(--bad)">refused by the gate</span></li>`
+    : `<li><span class="mono">${clock(e.at)}</span> · ${esc(e.approver)} chose ${e.choice === 'variant' ? LEX.nuSubj : LEX.curName} → <span style="color:var(--good)">done, ${e.verification.matching}/${e.verification.samples} new shoppers confirmed</span></li>`).join('');
+}
+
+// ---------- decisions ----------
+let toastTimer;
+function toast(tone, title, body) {
+  const t = $('toast');
+  t.className = `toast ${tone}`;
+  $('toastIc').className = `ic ${tone === 'bad' ? 'fail' : 'pass'}`;
+  $('toastIc').textContent = tone === 'bad' ? '✕' : '✓';
+  $('toastTitle').textContent = title; $('toastBody').textContent = body;
+  requestAnimationFrame(() => t.classList.add('on'));
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('on'), 7000);
+}
+async function decide(choice) {
+  const approver = $('approver').value.trim();
+  const msg = $('gateMsg');
+  if (!approver) { msg.innerHTML = '<span class="no">Type your name first: every decision is signed.</span>'; $('approver').focus(); return; }
+  localStorage.setItem('spanlift-approver', approver);
+  const btn = choice === 'variant' ? $('approve') : $('keep');
+  btn.disabled = true; msg.textContent = 'Asking the gate…';
+  let res, body;
+  try { res = await fetch('/api/gate/approve', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ choice, approver, flag: FLAG }) }); body = await res.json(); }
+  catch (err) { msg.innerHTML = `<span class="no">✕ Couldn’t reach Spanlift: ${esc(err.message)}</span>`; btn.disabled = false; return; }
+  if (res.ok) {
+    const who = body.choice === 'variant' ? LEX.nuName : LEX.curName;
+    msg.innerHTML = `<span class="ok">✓ Done. Everyone now gets ${who}.</span> Checked on ${body.verification.matching}/${body.verification.samples} brand-new shoppers.`;
+    toast('good', `Done: everyone now gets ${who}.`, `Flagsmith ended the experiment. Spanlift checked ${body.verification.matching} of ${body.verification.samples} brand-new shoppers${body.verification.ok ? ', and all of them match.' : ', and some do NOT match.'}`);
+  } else if (res.status === 409 && choice === 'variant') {
+    msg.innerHTML = '<span class="no">✕ Refused by the gate.</span> Nothing changed in Flagsmith.';
+    toast('bad', `Refused: ${LEX.nuSubj} can’t ship while a rule is red.`, 'The server blocked this rollout in code, so nothing changed in Flagsmith. The attempt is in the history.');
+    const card = $('gate'); card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake');
+  } else {
+    msg.innerHTML = `<span class="no">✕ ${esc(body.error)}</span>`;
+  }
+  fetch(`/api/state?flag=${FLAG}`).then((r) => r.json()).then(render).catch(() => {});
+}
+$('approve').onclick = () => decide('variant');
+$('keep').onclick = () => decide('control');
+$('approver').value = localStorage.getItem('spanlift-approver') || '';
+
+// ---------- main render ----------
+let gateKey = '';
+function render(s) {
+  S = s;
+  if (s.flag && s.flag !== FLAG) return; // a late message from the previous experiment
+  $('live').classList.remove('off'); $('liveText').innerHTML = `<b>live</b> · real ${LEX.things} streaming`;
+  renderTabs(s);
+  $('roChip').hidden = !s.readonly;
+  const local = ['localhost', '127.0.0.1'].includes(location.hostname);
+  const shop = (FLAG === 'assistant_model' ? s.assistantUrl : s.shopUrl) || (local ? `http://${location.hostname}:${LEX.port}` : null);
+  $('shopLink').hidden = !shop; if (shop) $('shopLink').href = shop;
+  const variants = s.flags?.[FLAG] || {};
+  const measured = Object.values(variants).reduce((a, v) => a + (v.metrics?.[LEX.latency]?.n || 0), 0);
+  const p = primaryOf(s.gate);
+  animateNumber($('f1'), Math.max(liveShoppers(s), p ? p.n.control + (p.n[s.gate.variant] || 0) : 0));
+  animateNumber($('f2'), measured);
+  animateNumber($('checkouts'), measured);
+  animateNumber($('f3'), s.sink?.accepted || 0);
+  animateNumber($('accepted'), s.sink?.accepted || 0);
+  $('f3d').textContent = `events accepted · ${fmt(s.sink?.rejected || 0)} rejected`;
+  renderCompare(variants);
+  histogram(variants);
+  river(s.feed || []);
+  const key = JSON.stringify([FLAG, s.gate, s.gateLog, s.readonly]);
+  if (key !== gateKey) { gateKey = key; renderAnswer(s); renderVerdict(s.gate); renderGate(s); }
+  $('sinkState').textContent = `Bridge: ${fmt(s.spans)} trace spans read · ${fmt(s.sink?.sent || 0)} events sent to Flagsmith · ${fmt(s.sink?.rejected || 0)} rejected${s.sink?.failedBatches ? ` · ${s.sink.failedBatches} failed batches (${s.sink.lastError})` : ''}`;
+  placeTour();
+}
+
+// ---------- experiment tabs ----------
+const WORD = { refuse: 'blocked', ship: 'cleared', done: 'decided', wait: 'waiting', error: 'offline' };
+let tabsKey = '';
+function renderTabs(s) {
+  const list = s.experiments || [];
+  const key = JSON.stringify([FLAG, list]);
+  if (key === tabsKey) return;
+  tabsKey = key;
+  $('tabs').innerHTML = list.length < 2 ? '' : list.map((e) => `<button class="tab${e.flag === FLAG ? ' on' : ''}" type="button" role="tab" aria-selected="${e.flag === FLAG}" data-flag="${esc(e.flag)}">${esc(LEXICON[e.flag]?.tab || e.name)}<span class="tw ${e.decision}">${WORD[e.decision] || e.decision}</span></button>`).join('');
+  $('tabs').querySelectorAll('.tab').forEach((b) => (b.onclick = () => switchTo(b.dataset.flag)));
+}
+function switchTo(flag) {
+  if (flag === FLAG) return;
+  FLAG = flag; LEX = LEXICON[flag] || LEXICON.checkout_v2;
+  params.set('flag', flag); history.replaceState(null, '', `?${params}`);
+  gateKey = ''; tabsKey = ''; seen.clear();
+  document.querySelectorAll('.pill').forEach((p) => p.remove());
+  ['f1', 'f2', 'checkouts'].forEach((id) => { const el = $(id); el._anim = null; el.dataset.v = 0; el.textContent = '0'; });
+  $('gateMsg').textContent = '';
+  applyLex();
+  fetch(`/api/state?flag=${FLAG}`).then((r) => r.json()).then(render).catch(() => {});
+  if (!params.has('snapshot')) connect();
+}
+
+// ---------- guided tour ----------
+function latencyMetric() { return (S?.gate?.metrics || []).find((m) => isTime(m)); }
+const TOUR = [
+  { title: 'What am I looking at?', kicker: 'Quick tour · about a minute',
+    body: () => `${LEX.intro}${(S?.experiments || []).length > 1 ? '<br><br>Two experiments run at once. Switch between them with the <b>tabs at the top</b>.' : ''}<br><br>Use the arrow keys or the buttons below.` },
+  { target: '#answer', title: 'Start here: the answer',
+    body: () => `This sentence always tells you where things stand, in plain words. Right now: <b>${strip(story(S).h1)}</b><br><br>The switch is the gate: <b>red = blocked</b>, green = cleared, grey = still collecting evidence.` },
+  { target: '#flow', title: 'How it works, in 4 steps',
+    body: () => `<b>1.</b> ${LEX.f1}; Flagsmith decides who gets ${LEX.nuSubj}.<br><b>2.</b> Spanlift reads the traces the ${LEX.app} already sends and measures every ${LEX.thing}.<br><b>3.</b> Flagsmith does the statistics.<br><b>4.</b> The gate applies the rules; a person makes the final call.<br><br>Click any step to jump to it.` },
+  { target: '#s1', title: () => `1 · Real ${LEX.things}, live`,
+    body: () => `Each moving pill is <b>one ${LEX.thing}</b>: <span class="sw" style="background:var(--control)"></span>rose = ${LEX.curName}, <span class="sw" style="background:var(--v2)"></span>amber = ${LEX.nuName}. The number is how long it took.<br><br>They become Flagsmith experiment events: <b>${fmt(S?.sink?.accepted || 0)} accepted, ${fmt(S?.sink?.rejected || 0)} rejected</b>. ${FLAG === 'assistant_model' ? 'The AI’s timings and token counts come from standard GenAI traces; Spanlift adds no code to the assistant.' : 'Nobody added tracking code to the shop.'}` },
+  { target: '#s2', title: () => `2 · ${cap(LEX.curShort)} vs ${LEX.nuShort}, side by side`,
+    body: () => {
+      const v = S?.flags?.[FLAG] || {}, c = v.control?.metrics?.[LEX.latency], n = v.v2?.metrics?.[LEX.latency];
+      const line = c?.mean && n?.mean ? `An average ${LEX.thing} from ${LEX.nuName} takes <b>${ms(n.mean)}</b>, against <b>${ms(c.mean)}</b> from ${LEX.curName}.` : `The table fills in as ${LEX.things} arrive.`;
+      return `${line}<br><br>In the chart, <b>further right means slower</b>. Hover over it to see what share of each group landed in each time range.`;
+    } },
+  { target: '#s3', title: '3 · Flagsmith’s verdict',
+    body: () => {
+      const bad = (S?.gate?.metrics || []).find((x) => x.pViolates != null && x.pViolates >= (S.gate.rules?.guardrailBad ?? 0.95));
+      const m = bad || latencyMetric();
+      const ex = m?.ci ? `<br><br>Here: ${plainName(m).toLowerCase()} ${be(plainName(m))} <b>${change(m, m.lift)}</b>${bad ? ', and the whole bar sits on the worse side, so this is real, not bad luck.' : '.'}` : '';
+      return `Flagsmith Experimentation turns the events into a verdict for each measure. The bar shows where the <b>real effect</b> most likely sits (95% sure). <b>Right = better, left = worse.</b>${ex}`;
+    } },
+  { target: '#gateRules', title: '4 · The gate checks the rules',
+    body: () => {
+      const fail = ruleItems(S?.gate || {}).find((r) => r.status === 'fail');
+      return `The experiment’s own goals become <b>hard rules, written in code</b>. Flagsmith records these goals but doesn’t enforce them when you roll out. Spanlift does, and <b>one red rule blocks the rollout</b>.${fail ? `<br><br>Red right now: <b>${esc(fail.t)}</b>. ${esc(fail.d)}` : ''}`;
+    } },
+  { target: '#decide', title: 'A person makes the final call',
+    body: () => S?.readonly
+      ? `In this public demo the buttons are switched off. In the video, <b>“${LEX.ship}” is refused by the server</b>, and “${LEX.keep}” ends the experiment in Flagsmith.`
+      : `Type your name, then try <b>“${LEX.ship}”</b>: while the gate is red the server refuses it, not just this page. <b>“${LEX.keep}”</b> ends the experiment in Flagsmith, and Spanlift checks 25 brand-new shoppers to confirm.` },
+  { title: 'That’s Spanlift', kicker: 'Done',
+    body: () => '<b>Traces in, verdicts out, and nothing ships while a guardrail is red.</b><br><br>Replay this tour any time with <b>Take the tour</b>, or press <b>? Explain</b> on any section.' },
+];
+const tour = { i: -1, timer: 0 };
+function startTour(i = 0) {
+  tour.i = Math.max(0, Math.min(TOUR.length - 1, i));
+  $('tour').classList.add('on');
+  showStep();
+}
+function endTour() { $('tour').classList.remove('on'); tour.i = -1; localStorage.setItem('spanlift-tour', 'seen'); $('tourBtn').focus({ preventScroll: true }); }
+function go(d) { const n = tour.i + d; if (n < 0) return; if (n >= TOUR.length) return endTour(); tour.i = n; showStep(); }
+function showStep() {
+  const st = TOUR[tour.i];
+  $('tourKicker').textContent = st.kicker || `Step ${tour.i} of ${TOUR.length - 2}`;
+  $('tourTitle').textContent = typeof st.title === 'function' ? st.title() : st.title;
+  $('tourBody').innerHTML = st.body();
+  $('tourDots').innerHTML = TOUR.map((_, k) => `<i class="${k === tour.i ? 'on' : ''}"></i>`).join('');
+  $('tourBack').style.visibility = tour.i === 0 ? 'hidden' : 'visible';
+  $('tourNext').textContent = tour.i === 0 ? 'Show me' : tour.i === TOUR.length - 1 ? 'Finish' : 'Next';
+  $('tourSkip').style.visibility = tour.i === TOUR.length - 1 ? 'hidden' : 'visible';
+  const pop = $('tourPop'); pop.classList.remove('fadeup'); void pop.offsetWidth; pop.classList.add('fadeup');
+  const el = $('tour'); el.classList.add('anim'); clearTimeout(tour.timer); tour.timer = setTimeout(() => el.classList.remove('anim'), 1000);
+  const t = st.target && document.querySelector(st.target);
+  if (t) {
+    const r = t.getBoundingClientRect(), popH = pop.offsetHeight + 28;
+    const room = innerHeight - r.height - popH;
+    const y = scrollY + r.top - (room > 40 ? room / 2 : 70);
+    scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+  }
+  placeTour();
+  $('tourNext').focus({ preventScroll: true });
+}
+function placeTour() {
+  if (tour.i < 0) return;
+  const st = TOUR[tour.i], hole = $('tourHole'), pop = $('tourPop');
+  const t = st.target && document.querySelector(st.target);
+  const pw = pop.offsetWidth, ph = pop.offsetHeight, pad = 10, M = 16;
+  if (!t) {
+    hole.classList.add('center');
+    Object.assign(hole.style, { left: innerWidth / 2 + 'px', top: innerHeight / 2 + 'px', width: '0px', height: '0px' });
+    pop.style.left = (innerWidth - pw) / 2 + 'px'; pop.style.top = Math.max(M, (innerHeight - ph) / 2) + 'px';
+    return;
+  }
+  hole.classList.remove('center');
+  const r = t.getBoundingClientRect();
+  const x = r.left - pad, y = r.top - pad, w = r.width + pad * 2, h = r.height + pad * 2;
+  Object.assign(hole.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' });
+  let top, left = Math.min(Math.max(M, r.left), innerWidth - pw - M);
+  const sideTop = Math.min(Math.max(M, y), innerHeight - ph - M);
+  if (y + h + 14 + ph <= innerHeight - M) top = y + h + 14;                                  // below
+  else if (y - 14 - ph >= M) top = y - 14 - ph;                                              // above
+  else if (x + w + 14 + pw <= innerWidth - M) { left = x + w + 14; top = sideTop; }          // right
+  else if (x - 14 - pw >= M) { left = x - 14 - pw; top = sideTop; }                          // left
+  else { left = innerWidth - pw - M - 24; top = innerHeight - ph - M; }                      // over the target, bottom-right
+  pop.style.left = left + 'px'; pop.style.top = top + 'px';
+}
+addEventListener('scroll', () => requestAnimationFrame(placeTour), { passive: true });
+addEventListener('resize', () => requestAnimationFrame(placeTour));
+addEventListener('keydown', (e) => {
+  if (tour.i < 0) return;
+  if (e.key === 'Escape') endTour();
+  else if (e.key === 'ArrowRight') go(1);
+  else if (e.key === 'ArrowLeft') go(-1);
+});
+$('tourNext').onclick = () => go(1);
+$('tourBack').onclick = () => go(-1);
+$('tourSkip').onclick = endTour;
+$('tourBtn').onclick = () => startTour(0);
+document.querySelectorAll('[data-tour]').forEach((b) => (b.onclick = () => startTour(Number(b.dataset.tour))));
+
+// ---------- boot ----------
+let booted = false;
+function boot(s) {
+  render(s);
+  if (booted) return;
+  booted = true;
+  if (params.has('tour')) setTimeout(() => startTour(Number(params.get('tour')) || 0), 300);
+  else if (!localStorage.getItem('spanlift-tour') && !params.has('snapshot') && !params.has('notour')) setTimeout(() => startTour(0), 900);
+}
+let es = null;
+function connect() {
+  es?.close();
+  es = new EventSource(`/api/stream?flag=${FLAG}`);
+  es.onmessage = (e) => boot(JSON.parse(e.data));
+  es.onerror = () => { $('live').classList.add('off'); $('liveText').textContent = 'reconnecting…'; };
+}
+applyLex();
+fetch(`/api/state?flag=${FLAG}`).then((r) => r.json()).then(boot).catch(() => {});
+// ?snapshot renders one state without the live stream (for screenshots).
+if (!params.has('snapshot')) connect();
+</script>
+</body>
+</html>

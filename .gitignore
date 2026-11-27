@@ -1,0 +1,5 @@
+.env
+.admin-pw
+node_modules/
+
+otel-demo/.git-upstream/

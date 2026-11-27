@@ -1,0 +1,3 @@
+# Qwen2.5 1.5B capped at 4 CPU threads, so it shares the laptop with the shop.
+FROM qwen2.5:1.5b
+PARAMETER num_thread 4

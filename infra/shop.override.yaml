@@ -1,0 +1,116 @@
+# Layered on the OpenTelemetry Demo's compose.yaml:
+#   docker compose -p shop --env-file otel-demo/.env --env-file .env \
+#     -f otel-demo/compose.yaml -f infra/shop.override.yaml up -d
+# Paths resolve from otel-demo/ (the first compose file's folder).
+services:
+  checkout:
+    image: spanlift/checkout:dev
+    build:
+      context: ./
+      dockerfile: ./src/checkout/Dockerfile
+      cache_from: []
+    deploy:
+      resources:
+        limits:
+          memory: 80M
+    environment:
+      - GOMEMLIMIT=60MiB
+      - FLAGSMITH_ENVIRONMENT_KEY=${FLAGSMITH_SERVER_KEY}
+      - FLAGSMITH_API_URL=http://host.docker.internal:8000/api/v1/
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  otel-collector:
+    volumes:
+      - ../infra/otelcol-spanlift.yml:/etc/otelcol-config-extras.yml
+    depends_on:
+      - spanlift-bridge
+
+  spanlift-bridge:
+    image: spanlift/bridge:dev
+    build:
+      context: ../bridge
+    container_name: spanlift-bridge
+    restart: unless-stopped
+    environment:
+      - FLAGSMITH_EVENTS_URL=http://host.docker.internal:8000/api/v1/events
+      - FLAGSMITH_ENV_KEY=${FLAGSMITH_ENV_KEY}
+      - FLAGSMITH_API=http://host.docker.internal:8000/api/v1
+      - FLAGSMITH_ADMIN_TOKEN=${FLAGSMITH_ADMIN_TOKEN}
+      - SPANLIFT_READONLY=${SPANLIFT_READONLY:-0}
+      - SPANLIFT_CONFIG=/etc/spanlift/spanlift.yaml
+      - SPANLIFT_DEBUG=${SPANLIFT_DEBUG:-0}
+      - SPANLIFT_ASSISTANT_URL=${SPANLIFT_ASSISTANT_URL:-}
+    volumes:
+      - ../bridge/spanlift.yaml:/etc/spanlift/spanlift.yaml:ro
+    ports:
+      - "4319:4318"
+      - "7077:7070"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  load-generator:
+    environment:
+      - LOCUST_USERS=20
+      - LOCUST_BROWSER_USER_WEIGHT=0
+      - LOCUST_HTTP_USER_WEIGHT=1
+
+  payment:
+    deploy:
+      resources:
+        limits:
+          memory: 300M
+
+  product-catalog:
+    deploy:
+      resources:
+        limits:
+          memory: 60M
+
+  # The shop's AI product assistant: small language models on Ollama (CPU is fine).
+  # Pull the two models once:  sh shop/assistant/ollama/setup.sh  (pulls Qwen2.5 1.5B + 0.5B, caps each at 4 threads)
+  ollama:
+    image: ollama/ollama:latest
+    container_name: ollama
+    restart: unless-stopped
+    environment:
+      - OLLAMA_KEEP_ALIVE=24h
+      - OLLAMA_MAX_LOADED_MODELS=2
+      - OLLAMA_NUM_PARALLEL=1
+    volumes:
+      - ollama-models:/root/.ollama
+    deploy:
+      resources:
+        limits:
+          memory: 4G
+
+  assistant:
+    image: spanlift/assistant:dev
+    build:
+      context: ../shop/assistant
+    container_name: assistant
+    restart: unless-stopped
+    environment:
+      - FLAGSMITH_ENVIRONMENT_KEY=${FLAGSMITH_SERVER_KEY}
+      - FLAGSMITH_API_URL=http://host.docker.internal:8000/api/v1/
+      - LLM_BASE_URL=http://ollama:11434/v1
+      - MODEL_CONTROL=qwen2.5-1.5b-shop
+      - MODEL_V2=qwen2.5-0.5b-shop
+      - OTEL_METRICS_EXPORTER=none
+      - OTEL_LOGS_EXPORTER=none
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318
+      - OTEL_SERVICE_NAME=assistant
+    ports:
+      - "7088:7080"
+    depends_on:
+      - ollama
+      - otel-collector
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    deploy:
+      resources:
+        limits:
+          memory: 300M
+
+volumes:
+  ollama-models:

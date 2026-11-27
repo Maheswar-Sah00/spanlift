@@ -1,0 +1,21 @@
+{
+  "name": "spanlift-bridge",
+  "version": "0.1.0",
+  "description": "Turns the OpenTelemetry traces you already have into Flagsmith Experimentation events. Zero tracking code.",
+  "type": "module",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test test/*.test.js"
+  },
+  "license": "BSD-3-Clause",
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "yaml": "^2.6.0"
+  },
+  "bin": {
+    "spanlift": "bin/spanlift.js"
+  }
+}

@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ask the Astronomy Shop</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%2314110F%27/%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%276%27 fill=%27%23FFB547%27/%3E%3C/svg%3E">
+<style>
+  :root{--bg:#14110F;--panel:#1E1915;--line:#332A24;--text:#F3EDE4;--muted:#ADA197;--faint:#7D7168;--accent:#FFB547;--good:#A8D672;--bad:#FF6B4A}
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(900px 500px at 70% -10%,rgba(255,181,71,.09),transparent 60%),var(--bg);color:var(--text);font:15px/1.5 Inter,system-ui,sans-serif;min-height:100vh}
+  .wrap{max-width:720px;margin:0 auto;padding:22px 18px 40px}
+  h1{font:800 28px/1.1 system-ui,sans-serif;letter-spacing:-.02em;margin:6px 0 4px}
+  .sub{color:var(--muted);margin:0 0 18px}
+  .k{font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);font-weight:700;margin:16px 0 8px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:999px;padding:8px 12px;font:500 13.5px Inter,system-ui,sans-serif;cursor:pointer}
+  .chip.on{border-color:var(--accent);background:#2a2016}
+  .chip small{color:var(--muted);margin-left:6px}
+  .ask{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+  .q{border:1px solid var(--line);background:#1a1512;color:var(--text);border-radius:12px;padding:11px 14px;cursor:pointer;font:500 14px Inter,system-ui,sans-serif;text-align:left}
+  .q:hover,.chip:hover{border-color:#5d4f44}
+  form{display:flex;gap:8px;margin-top:10px}
+  input{flex:1;font:14px Inter,system-ui,sans-serif;padding:12px 13px;border-radius:12px;border:1px solid var(--line);background:#100d0b;color:var(--text)}
+  button.go{border:0;border-radius:12px;padding:0 18px;background:var(--accent);color:#1a1410;font:700 14px Inter,system-ui,sans-serif;cursor:pointer}
+  .log{display:flex;flex-direction:column;gap:12px;margin-top:22px}
+  .msg{padding:12px 14px;border-radius:14px;max-width:88%}
+  .me{align-self:flex-end;background:#2a2016;border:1px solid #4a3a26}
+  .bot{align-self:flex-start;background:var(--panel);border:1px solid var(--line)}
+  .meta{font-size:12px;color:var(--faint);margin-top:6px;display:flex;gap:10px;flex-wrap:wrap}
+  .ok{color:var(--good)} .no{color:var(--bad)}
+  .typing{color:var(--muted)}
+  .foot{color:var(--faint);font-size:12.5px;margin-top:26px;border-top:1px solid var(--line);padding-top:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="k" style="margin-top:0">Astronomy Shop</div>
+  <h1>Ask about a product</h1>
+  <p class="sub">A small AI model answers from the product page. It runs on the shop’s own server.</p>
+
+  <div class="k">1 · Pick a product</div>
+  <div class="chips" id="products"></div>
+
+  <div class="k">2 · Ask</div>
+  <div class="ask">
+    <button class="q" data-kind="price" type="button">How much does it cost?</button>
+    <button class="q" data-kind="under100" type="button">Is it under $100?</button>
+  </div>
+  <form id="free"><input id="text" placeholder="Or type your own question…" aria-label="Your question"><button class="go">Ask</button></form>
+
+  <div class="log" id="log" aria-live="polite"></div>
+  <p class="foot">You’re part of a live experiment: half of shoppers get a smaller model. You won’t see which one answered you. The shop checks price answers against its catalog, and Flagsmith compares the two models.</p>
+</div>
+<script>
+const $ = (id) => document.getElementById(id);
+const session = localStorage.getItem('shop-session') || ('shopper-' + crypto.randomUUID().slice(0, 8));
+localStorage.setItem('shop-session', session);
+let products = [], current = null;
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+fetch('/api/products').then((r) => r.json()).then((p) => {
+  products = p; current = p[0]?.id;
+  $('products').innerHTML = p.map((x) => `<button class="chip${x.id === current ? ' on' : ''}" data-id="${x.id}" type="button">${esc(x.name)}<small>$${x.price.toFixed(2)}</small></button>`).join('');
+  $('products').querySelectorAll('.chip').forEach((b) => (b.onclick = () => { current = b.dataset.id; $('products').querySelectorAll('.chip').forEach((c) => c.classList.toggle('on', c === b)); }));
+});
+function add(cls, html) { const d = document.createElement('div'); d.className = 'msg ' + cls; d.innerHTML = html; $('log').prepend(d); return d; }
+async function ask(payload, label) {
+  const name = products.find((p) => p.id === current)?.name || '';
+  add('me', esc(payload.kind ? label.replace(/\bit\b/, 'the ' + name) : label));
+  const bot = add('bot', '<span class="typing">Thinking…</span>');
+  try {
+    const r = await fetch('/api/ask', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ session, productId: current, ...payload }) });
+    const b = await r.json();
+    if (!r.ok) throw new Error(b.error || r.statusText);
+    const check = b.correct === true ? '<span class="ok">✓ matches the catalog</span>' : b.correct === false ? '<span class="no">✕ doesn’t match the catalog</span>' : '';
+    bot.innerHTML = `${esc(b.answer)}<div class="meta"><span>answered in ${(b.ms / 1000).toFixed(1)} s</span>${check}</div>`;
+  } catch (e) { bot.innerHTML = `<span class="no">Sorry, the assistant couldn’t answer: ${esc(e.message)}</span>`; }
+}
+document.querySelectorAll('.q').forEach((b) => (b.onclick = () => ask({ kind: b.dataset.kind }, b.textContent)));
+$('free').onsubmit = (e) => { e.preventDefault(); const q = $('text').value.trim(); if (!q) return; $('text').value = ''; ask({ question: q }, q); };
+</script>
+</body>
+</html>

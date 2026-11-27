@@ -1,0 +1,75 @@
+# Spanlift bridge config: which flags are experiments, and which spans become metrics.
+# Nothing here touches application code. Change this file, not your services.
+
+# Flags whose evaluations become Flagsmith `$flag_exposure` events.
+experiments:
+  - flag: checkout_v2
+  - flag: assistant_model
+
+# Where the experiment identity comes from, first match wins. The OpenFeature
+# traces hook records the targeting key; the rest are common span attributes.
+identity:
+  - feature_flag.context.id
+  - user.id
+  - app.user.id
+  - session.id
+
+# Spans that become Flagsmith metric events. `span` is a regular expression
+# matched against the span name (and the pre-rename `original_span_name`).
+#   value: duration_ms | 1 | attribute:<span attribute>
+#   when:  any | ok | error
+metrics:
+  - event: checkout.latency_ms
+    service: checkout
+    span: "PlaceOrder$"
+    kind: server
+    value: duration_ms
+
+  - event: order.completed
+    service: checkout
+    span: "PlaceOrder$"
+    kind: server
+    when: ok
+    value: 1
+
+  - event: order.failed
+    service: checkout
+    span: "PlaceOrder$"
+    kind: server
+    when: error
+    value: 1
+
+  - event: order.revenue
+    service: checkout
+    span: "PlaceOrder$"
+    kind: server
+    when: ok
+    value: attribute:demo.order.amount
+
+  # The shop's AI product assistant (experiment `assistant_model`: which small
+  # language model answers). Standard OpenTelemetry GenAI spans from OpenLLMetry:
+  # one `chat <model>` span per model call, with gen_ai.usage.* token counts.
+  - event: assistant.answer_ms
+    service: assistant
+    span: "^chat "
+    value: duration_ms
+
+  - event: assistant.output_tokens
+    service: assistant
+    span: "^chat "
+    value: attribute:gen_ai.usage.output_tokens
+
+  # The assistant grades each catalog question (price, under $100?) and writes
+  # app.answer.correct = 1 or 0 on its request span. Free-form questions have no grade.
+  - event: assistant.correct
+    service: assistant
+    span: "^POST /api/ask$"
+    kind: server
+    value: attribute:app.answer.correct
+
+  - event: assistant.failed
+    service: assistant
+    span: "^POST /api/ask$"
+    kind: server
+    when: error
+    value: 1
