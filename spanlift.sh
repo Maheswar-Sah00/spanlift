@@ -32,9 +32,9 @@ case "${1:-up}" in
     echo "3/6 Feature Health in the Flagsmith dashboard"
     node scripts/enable-feature-health-ui.mjs
     flagsmith -f infra/flagsmith.ui-flags.yml up -d flagsmith
-    echo "4/6 The shop: OpenTelemetry Demo at a pinned commit + the checkout experiment"
-    sh shop/setup.sh
-    shop build checkout spanlift-bridge assistant
+    echo "4/6 The shop: OpenTelemetry Demo at a pinned commit + the checkout experiment + the restyled storefront"
+    bash shop/setup.sh
+    shop build checkout frontend spanlift-bridge assistant
     shop up -d --no-build
     echo "5/6 Small language models for the AI assistant"
     sh shop/assistant/ollama/setup.sh

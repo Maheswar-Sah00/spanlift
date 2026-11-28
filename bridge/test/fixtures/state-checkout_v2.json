@@ -1,0 +1,777 @@
+{
+ "startedAt": 1795799857653,
+ "now": 1795810555974,
+ "spans": 567452,
+ "trackingLinesAdded": 0,
+ "sink": {
+  "sent": 5696,
+  "accepted": 5696,
+  "rejected": 0,
+  "failedBatches": 0,
+  "queued": 0,
+  "dropped": 0,
+  "lastError": "fetch failed",
+  "lastFlushAt": 1795810468004
+ },
+ "flags": {
+  "checkout_v2": {
+   "v2": {
+    "exposures": 744,
+    "metrics": {
+     "checkout.latency_ms": {
+      "n": 744,
+      "sum": 1090977.83,
+      "mean": 1466.37,
+      "p50": 327.62,
+      "p95": 6078.9,
+      "p99": 13926.26,
+      "hist": {
+       "width": 161.85,
+       "counts": [
+        0,
+        364,
+        93,
+        60,
+        32,
+        19,
+        15,
+        10,
+        7,
+        14,
+        12,
+        7,
+        8,
+        5,
+        7,
+        2,
+        4,
+        1,
+        3,
+        6,
+        2,
+        3,
+        3,
+        2,
+        4,
+        0,
+        3,
+        4,
+        1,
+        2
+       ],
+       "over": 51,
+       "total": 744
+      }
+     },
+     "order.completed": {
+      "n": 744,
+      "sum": 744,
+      "mean": 1,
+      "p50": 1,
+      "p95": 1,
+      "p99": 1
+     },
+     "order.revenue": {
+      "n": 744,
+      "sum": 3306523.69,
+      "mean": 4444.25,
+      "p50": 1076.81,
+      "p95": 24140.5,
+      "p99": 41001.52,
+      "hist": {
+       "width": 722.16,
+       "counts": [
+        285,
+        155,
+        82,
+        38,
+        26,
+        22,
+        7,
+        3,
+        1,
+        8,
+        10,
+        7,
+        4,
+        2,
+        5,
+        2,
+        5,
+        1,
+        0,
+        6,
+        9,
+        3,
+        1,
+        0,
+        4,
+        8,
+        2,
+        4,
+        0,
+        2
+       ],
+       "over": 42,
+       "total": 744
+      }
+     }
+    }
+   },
+   "control": {
+    "exposures": 676,
+    "metrics": {
+     "checkout.latency_ms": {
+      "n": 676,
+      "sum": 766798.16,
+      "mean": 1134.32,
+      "p50": 131.79,
+      "p95": 6342.52,
+      "p99": 13955.84,
+      "hist": {
+       "width": 161.85,
+       "counts": [
+        362,
+        73,
+        38,
+        25,
+        24,
+        19,
+        8,
+        15,
+        11,
+        8,
+        4,
+        6,
+        4,
+        4,
+        2,
+        5,
+        1,
+        1,
+        0,
+        2,
+        3,
+        4,
+        4,
+        4,
+        1,
+        1,
+        2,
+        2,
+        0,
+        1
+       ],
+       "over": 42,
+       "total": 676
+      }
+     },
+     "order.completed": {
+      "n": 676,
+      "sum": 676,
+      "mean": 1,
+      "p50": 1,
+      "p95": 1,
+      "p99": 1
+     },
+     "order.revenue": {
+      "n": 676,
+      "sum": 2837677.7,
+      "mean": 4197.75,
+      "p50": 1076.81,
+      "p95": 19312.4,
+      "p99": 49218.52,
+      "hist": {
+       "width": 722.16,
+       "counts": [
+        273,
+        124,
+        73,
+        31,
+        27,
+        19,
+        11,
+        7,
+        1,
+        10,
+        6,
+        9,
+        2,
+        2,
+        2,
+        3,
+        7,
+        4,
+        0,
+        4,
+        6,
+        5,
+        0,
+        2,
+        6,
+        7,
+        4,
+        3,
+        0,
+        1
+       ],
+       "over": 27,
+       "total": 676
+      }
+     }
+    }
+   }
+  },
+  "assistant_model": {
+   "v2": {
+    "exposures": 2,
+    "metrics": {
+     "assistant.answer_ms": {
+      "n": 2,
+      "sum": 91495.05,
+      "mean": 45747.52,
+      "p50": 37811.49,
+      "p95": 53683.56,
+      "p99": 53683.56,
+      "hist": {
+       "width": 4636.48,
+       "counts": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+       ],
+       "over": 0,
+       "total": 2
+      }
+     },
+     "assistant.output_tokens": {
+      "n": 2,
+      "sum": 40,
+      "mean": 20,
+      "p50": 17,
+      "p95": 23,
+      "p99": 23,
+      "hist": {
+       "width": 1.15,
+       "counts": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+       ],
+       "over": 0,
+       "total": 2
+      }
+     },
+     "assistant.correct": {
+      "n": 2,
+      "sum": 2,
+      "mean": 1,
+      "p50": 1,
+      "p95": 1,
+      "p99": 1
+     }
+    }
+   },
+   "control": {
+    "exposures": 3,
+    "metrics": {
+     "assistant.answer_ms": {
+      "n": 1,
+      "sum": 92729.59,
+      "mean": 92729.59,
+      "p50": 92729.59,
+      "p95": 92729.59,
+      "p99": 92729.59,
+      "hist": {
+       "width": 4636.48,
+       "counts": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+       ],
+       "over": 0,
+       "total": 1
+      }
+     },
+     "assistant.output_tokens": {
+      "n": 1,
+      "sum": 20,
+      "mean": 20,
+      "p50": 20,
+      "p95": 20,
+      "p99": 20,
+      "hist": {
+       "width": 1.15,
+       "counts": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+       ],
+       "over": 0,
+       "total": 1
+      }
+     },
+     "assistant.correct": {
+      "n": 1,
+      "sum": 1,
+      "mean": 1,
+      "p50": 1,
+      "p95": 1,
+      "p99": 1
+     },
+     "assistant.failed": {
+      "n": 2,
+      "sum": 2,
+      "mean": 1,
+      "p50": 1,
+      "p95": 1,
+      "p99": 1
+     }
+    }
+   }
+  }
+ },
+ "feed": [
+  {
+   "type": "metric",
+   "event": "order.completed",
+   "value": 1,
+   "flag": "checkout_v2",
+   "variant": "v2",
+   "identifier": "18e0391e-ea9f-11f1-b926-f23802a2ad53",
+   "traceId": "289cd7034cb201e74c09ce52a491bbf6",
+   "status": "unset",
+   "at": 1795810455092
+  },
+  {
+   "type": "metric",
+   "event": "order.revenue",
+   "value": 694.69,
+   "flag": "checkout_v2",
+   "variant": "v2",
+   "identifier": "18e0391e-ea9f-11f1-b926-f23802a2ad53",
+   "traceId": "289cd7034cb201e74c09ce52a491bbf6",
+   "status": "unset",
+   "at": 1795810455092
+  },
+  {
+   "type": "metric",
+   "event": "checkout.latency_ms",
+   "value": 6342.52,
+   "flag": "checkout_v2",
+   "variant": "control",
+   "identifier": "0d22b318-ea9f-11f1-b926-f23802a2ad53",
+   "traceId": "4a49a877b626920adf026dee57319db2",
+   "status": "unset",
+   "at": 1795810455043
+  },
+  {
+   "type": "metric",
+   "event": "order.completed",
+   "value": 1,
+   "flag": "checkout_v2",
+   "variant": "control",
+   "identifier": "0d22b318-ea9f-11f1-b926-f23802a2ad53",
+   "traceId": "4a49a877b626920adf026dee57319db2",
+   "status": "unset",
+   "at": 1795810455043
+  },
+  {
+   "type": "metric",
+   "event": "order.revenue",
+   "value": 1564.19,
+   "flag": "checkout_v2",
+   "variant": "control",
+   "identifier": "0d22b318-ea9f-11f1-b926-f23802a2ad53",
+   "traceId": "4a49a877b626920adf026dee57319db2",
+   "status": "unset",
+   "at": 1795810455043
+  },
+  {
+   "type": "metric",
+   "event": "checkout.latency_ms",
+   "value": 6916.07,
+   "flag": "checkout_v2",
+   "variant": "control",
+   "identifier": "188b62ea-ea9f-11f1-b926-f23802a2ad53",
+   "traceId": "2809c4d0136b9087afefdc77bb1f34a8",
+   "status": "unset",
+   "at": 1795810455690
+  },
+  {
+   "type": "metric",
+   "event": "order.completed",
+   "value": 1,
+   "flag": "checkout_v2",
+   "variant": "control",
+   "identifier": "188b62ea-ea9f-11f1-b926-f23802a2ad53",
+   "traceId": "2809c4d0136b9087afefdc77bb1f34a8",
+   "status": "unset",
+   "at": 1795810455690
+  },
+  {
+   "type": "metric",
+   "event": "order.revenue",
+   "value": 3190.04,
+   "flag": "checkout_v2",
+   "variant": "control",
+   "identifier": "188b62ea-ea9f-11f1-b926-f23802a2ad53",
+   "traceId": "2809c4d0136b9087afefdc77bb1f34a8",
+   "status": "unset",
+   "at": 1795810455690
+  },
+  {
+   "type": "exposure",
+   "flag": "checkout_v2",
+   "identifier": "200d4a56-ea9f-11f1-b926-f23802a2ad53",
+   "variant": "control",
+   "traceId": "ab6a22461473a6021a02602ebd5da1ec",
+   "at": 1795810460368
+  },
+  {
+   "type": "metric",
+   "event": "checkout.latency_ms",
+   "value": 1644.36,
+   "flag": "checkout_v2",
+   "variant": "control",
+   "identifier": "200d4a56-ea9f-11f1-b926-f23802a2ad53",
+   "traceId": "ab6a22461473a6021a02602ebd5da1ec",
+   "status": "unset",
+   "at": 1795810461429
+  },
+  {
+   "type": "metric",
+   "event": "order.completed",
+   "value": 1,
+   "flag": "checkout_v2",
+   "variant": "control",
+   "identifier": "200d4a56-ea9f-11f1-b926-f23802a2ad53",
+   "traceId": "ab6a22461473a6021a02602ebd5da1ec",
+   "status": "unset",
+   "at": 1795810461429
+  },
+  {
+   "type": "metric",
+   "event": "order.revenue",
+   "value": 1544.94,
+   "flag": "checkout_v2",
+   "variant": "control",
+   "identifier": "200d4a56-ea9f-11f1-b926-f23802a2ad53",
+   "traceId": "ab6a22461473a6021a02602ebd5da1ec",
+   "status": "unset",
+   "at": 1795810461429
+  }
+ ],
+ "flag": "checkout_v2",
+ "experiments": [
+  {
+   "flag": "checkout_v2",
+   "name": "Checkout v2: price lock",
+   "decision": "refuse"
+  },
+  {
+   "flag": "assistant_model",
+   "name": "Shop assistant: 3x smaller model",
+   "decision": "ship"
+  }
+ ],
+ "gate": {
+  "decision": "refuse",
+  "experiment": {
+   "id": 2,
+   "name": "Checkout v2: price lock",
+   "hypothesis": "Re-checking live prices before charging protects revenue per order, without slowing checkout or losing orders.",
+   "status": "running",
+   "feature": "checkout_v2"
+  },
+  "variant": "v2",
+  "asOf": "2026-11-27T20:10:14.302918Z",
+  "checks": [
+   {
+    "id": "evidence",
+    "status": "pass",
+    "label": "Evidence: 3043 control · 3188 v2 shoppers"
+   },
+   {
+    "id": "srm",
+    "status": "pass",
+    "label": "Traffic split matches the plan (checked by Spanlift: Flagsmith returned no split check)",
+    "computed": true,
+    "p": 0.06622239856721121
+   },
+   {
+    "id": "guardrail:2",
+    "status": "fail",
+    "metric": 2,
+    "label": "Checkout latency (ms) went up +67.3% (100.0% sure) — guardrail \"not increase\""
+   },
+   {
+    "id": "guardrail:3",
+    "status": "pass",
+    "metric": 3,
+    "label": "Orders completed 0.0% — within guardrail"
+   },
+   {
+    "id": "guardrail:4",
+    "status": "pass",
+    "label": "Orders failed: none in either variant",
+    "metric": 4
+   },
+   {
+    "id": "primary",
+    "status": "wait",
+    "metric": 1,
+    "label": "Revenue per order +5.5% — only 84.3% chance v2 is better (needs 95%)"
+   }
+  ],
+  "metrics": [
+   {
+    "id": 1,
+    "name": "Revenue per order",
+    "role": "primary",
+    "aggregation": "sum",
+    "direction": "up",
+    "expected": "increase",
+    "n": {
+     "control": 3043,
+     "v2": 3188
+    },
+    "mean": {
+     "control": 4255.02824186659,
+     "v2": 4490.323946047682
+    },
+    "lift": 0.05529827084716886,
+    "ci": [
+     -0.052310600736024934,
+     0.16290714243036264
+    ],
+    "chanceToWin": 0.8430783502301815,
+    "pBetter": 0.8430783502301815,
+    "pViolates": null
+   },
+   {
+    "id": 2,
+    "name": "Checkout latency (ms)",
+    "role": "guardrail",
+    "aggregation": "mean",
+    "direction": "down",
+    "expected": "not_increase",
+    "n": {
+     "control": 3043,
+     "v2": 3188
+    },
+    "mean": {
+     "control": 496.3834735458432,
+     "v2": 830.3839272271026
+    },
+    "lift": 0.6728677957293295,
+    "ci": [
+     0.36748807293726876,
+     0.9782475185213904
+    ],
+    "chanceToWin": 0.000007852993534562813,
+    "pBetter": 0.000007852993534562813,
+    "pViolates": 0.9999921470064654
+   },
+   {
+    "id": 3,
+    "name": "Orders completed",
+    "role": "guardrail",
+    "aggregation": "occurrence",
+    "direction": "up",
+    "expected": "not_decrease",
+    "n": {
+     "control": 3043,
+     "v2": 3188
+    },
+    "mean": {
+     "control": 1,
+     "v2": 1
+    },
+    "lift": 0,
+    "ci": [
+     0,
+     0
+    ],
+    "chanceToWin": 0.5,
+    "pBetter": 0.5,
+    "pViolates": 0.5
+   },
+   {
+    "id": 4,
+    "name": "Orders failed",
+    "role": "guardrail",
+    "aggregation": "occurrence",
+    "direction": "down",
+    "expected": "not_increase",
+    "n": {
+     "control": 3043,
+     "v2": 3188
+    },
+    "mean": {
+     "control": 0,
+     "v2": 0
+    },
+    "lift": null,
+    "ci": null,
+    "chanceToWin": null,
+    "pBetter": null,
+    "pViolates": null
+   }
+  ],
+  "rules": {
+   "minPerVariant": 50,
+   "primaryWin": 0.95,
+   "guardrailBad": 0.95,
+   "srmAlpha": 0.001,
+   "resultsMaxAgeMs": 300000
+  }
+ },
+ "gateLog": [
+  {
+   "at": "2026-11-27T17:20:07.372Z",
+   "approver": "Release reviewer",
+   "choice": "variant",
+   "outcome": "refused",
+   "why": [
+    "Checkout latency (ms) went up +93.2% (100.0% sure) — guardrail \"not increase\"",
+    "Revenue per order +4.7% — only 77.9% chance v2 is better (needs 95%)"
+   ]
+  },
+  {
+   "at": "2026-11-27T17:22:17.583Z",
+   "approver": "Release reviewer",
+   "choice": "variant",
+   "outcome": "refused",
+   "why": [
+    "Checkout latency (ms) went up +93.2% (100.0% sure) — guardrail \"not increase\"",
+    "Revenue per order +4.7% — only 77.9% chance v2 is better (needs 95%)"
+   ]
+  },
+  {
+   "at": "2026-11-27T18:49:42.352Z",
+   "approver": "Release reviewer",
+   "choice": "variant",
+   "outcome": "refused",
+   "why": [
+    "Checkout latency (ms) went up +75.5% (100.0% sure) — guardrail \"not increase\"",
+    "Revenue per order +5.3% — only 82.5% chance v2 is better (needs 95%)"
+   ]
+  }
+ ],
+ "health": {
+  "status": "unhealthy",
+  "at": "2026-11-27T17:17:38.607Z"
+ },
+ "readonly": false,
+ "shopUrl": null,
+ "assistantUrl": null
+}

@@ -1,0 +1,43 @@
+/* Spanlift design tokens: one design, two themes. Shared by the console, the storefront and the shop assistant.
+   Fonts: Geist + Geist Mono  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400..600&display=swap" rel="stylesheet">
+   Theme: set data-theme="light"|"dark" on <html>; the console stores the choice in localStorage["spanlift-theme"] and honours ?theme=.
+   Labels: Geist Mono 11.5px, letter-spacing .12em, uppercase, var(--muted). Headlines: Geist 400, letter-spacing -0.04em.
+   Buttons: primary = var(--btn)/var(--btn-fg), secondary = var(--btn2)/var(--btn2-fg), radius 7px. Cards: var(--surface), 1px var(--line), radius 10px. */
+/* ---------- Tokens: one design, two themes (the theme itself is a flag) ---------- */
+:root{--font:"Geist",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"Geist Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;--ease:cubic-bezier(.22,.8,.24,1)}
+:root,[data-theme="light"]{
+  color-scheme:light;
+  --bg:#FDFCFC; --surface:#FFFFFF; --sunken:#F5F4F2; --ink:#08090A; --text:#2C2F34; --muted:#5C6370; --faint:#6B717C; --line:#E8E6E3; --line2:#D9D6D2;
+  --control:#1C7FA6; --v2:#7A3FF2;
+  --good:#2E7D32; --good-bg:#EEF6ED; --good-line:#BFDCBD;
+  --warn:#9A5B00; --warn-bg:#FCF3E2;
+  --bad:#C0352A; --bad-bg:#FCF0ED; --bad-line:#F0C4BD;
+  --btn:#08090A; --btn-fg:#FFFFFF; --btn2:#FFFFFF; --btn2-fg:#08090A;
+  --tile:#FFFFFF; --tile-l:#EEECE8; --tile-r:#E1DED9; --edge:#45484E;
+  --slab:#F6F5F2; --slab-l:#EAE8E4; --slab-r:#DEDBD6; --slab-edge:#8D9097;
+  --fast:#A8D488; --fast-l:#8FC16C; --fast-r:#7CAE59; --fast-edge:#4C7C33;
+  --slow:#F4C76E; --slow-l:#E6B152; --slow-r:#D39C3E; --slow-edge:#8F6418;
+  --fail:#F08E80; --fail-l:#E07364; --fail-r:#CB5E50; --fail-edge:#9A3328;
+  --cube:#FFFFFF; --cube-l:#E7E5E1; --cube-r:#D5D2CD;
+  --dash:#A3A7AE; --packet:#08090A; --grid:rgba(8,9,10,.05);
+  --frame:linear-gradient(135deg,#D3DCE5 0%,#ECEAE7 36%,#EEEBE8 62%,#F1D6C4 100%);
+  --panel:#FBFAF8; --shadow:0 1px 2px rgba(8,9,10,.04),0 12px 32px -22px rgba(8,9,10,.25);
+}
+[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#0A0A0B; --surface:#111113; --sunken:#18181B; --ink:#EDEDEE; --text:#C6C8CC; --muted:#9A9FA8; --faint:#8B909A; --line:#222226; --line2:#303036;
+  --control:#3399BB; --v2:#9B7FFF;
+  --good:#8FC66C; --good-bg:rgba(143,198,108,.08); --good-line:rgba(143,198,108,.35);
+  --warn:#E3AA3E; --warn-bg:rgba(227,170,62,.09);
+  --bad:#F2725F; --bad-bg:rgba(242,114,95,.08); --bad-line:rgba(242,114,95,.4);
+  --btn:#EDEDEE; --btn-fg:#0A0A0B; --btn2:#151517; --btn2-fg:#EDEDEE;
+  --tile:#1E1E22; --tile-l:#161619; --tile-r:#111114; --edge:#5C5F66;
+  --slab:#141417; --slab-l:#0F0F11; --slab-r:#0C0C0E; --slab-edge:#45474D;
+  --fast:#3E5530; --fast-l:#324626; --fast-r:#283A1E; --fast-edge:#9BCB72;
+  --slow:#5E4720; --slow-l:#4C3A1A; --slow-r:#3D2F15; --slow-edge:#E5B254;
+  --fail:#5E2823; --fail-l:#4C211D; --fail-r:#3D1A17; --fail-edge:#F2826F;
+  --cube:#E9E9EB; --cube-l:#C8C8CC; --cube-r:#ACACB1;
+  --dash:#5D6067; --packet:#F4F4F5; --grid:rgba(255,255,255,.04);
+  --frame:linear-gradient(135deg,#68879A 0%,#1B1C20 38%,#1B1C20 62%,#C9A797 100%);
+  --panel:#0E0E10; --shadow:0 1px 2px rgba(0,0,0,.4),0 16px 40px -24px rgba(0,0,0,.8);
+}

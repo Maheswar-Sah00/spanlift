@@ -1,3 +1,4 @@
 # Shell scripts must keep LF line endings, even in Windows checkouts.
 *.sh text eol=lf
 *.Modelfile text eol=lf
+bridge/bin/* text eol=lf

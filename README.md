@@ -1,53 +1,100 @@
+<div align="center">
+
 # Spanlift
 
-**Your traces already know. Flagsmith experiment results from OpenTelemetry, with zero tracking code.**
+**Every span is already a metric.**<br>
+Turn the OpenTelemetry traces you already send into Flagsmith Experimentation results: checkout time, revenue,<br>
+even an AI model's answers. Zero tracking code. Then a gate refuses the rollout while a guardrail is red.
 
-Spanlift turns the traces your services already send into Flagsmith Experimentation events, then guards the rollout: nothing ships while one of the experiment's own guardrails is red, and a person makes the final call. The verdict also shows up inside Flagsmith, as Feature Health.
+[Live console](https://console.65-20-94-39.sslip.io) · [Live shop](https://shop.65-20-94-39.sslip.io) · [Ask the AI](https://ask.65-20-94-39.sslip.io) · [Install the CLI](#install-the-cli) · [Judges: start here](#judges-start-here) · [Why only Flagsmith](#why-this-only-works-on-flagsmith)
 
-[▶ Demo video](#) · [Live replay (no install)](#) · [Judges: start here](#judges-start-here) · [Why this only works on Flagsmith](#why-this-only-works-on-flagsmith) · [Run it yourself](#run-it-yourself)
+<sub>Built for **Toggle Wars** (WeMakeDevs × Flagsmith, Nov 2026) · **Track 03: Build on Open Source Flagsmith** · two real experiments end to end (Track 01)</sub>
 
-Built for **Toggle Wars** (WeMakeDevs × Flagsmith, November 2026), **Track 03: Build on Open Source Flagsmith**. It also runs two real experiments end to end (Track 01).
+</div>
 
-![Spanlift console: the new checkout is 93% slower, so it's blocked](assets/screens/console-blocked.png)
-<sub>The live console on 27 Nov 2026, 22:51 IST, after 4,854 shoppers. The tables below are an earlier snapshot of the same experiment.</sub>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/screens/console-blocked-dark.png">
+  <img alt="Spanlift console: the new checkout is 91% slower, so it's blocked" src="assets/screens/console-blocked-light.png">
+</picture>
+<sub>The Spanlift console, replaying a real run recorded on 27 Nov 2026 at 22:14 IST. Every checkout travels the map from the shop, through Spanlift, to Flagsmith; the barrier on the right is the gate.</sub>
 
-| | |
-|---|---|
-| **0** | lines of tracking code in the services under test |
-| **4,278** | checkouts judged by Flagsmith: the new checkout is **91% slower**, Flagsmith is 100% sure, so the gate **blocks** it |
-| **608** | AI answers judged by Flagsmith: a 3× smaller model is **55% faster**, with no proven drop in correct answers, so the gate **clears** it for a person to approve |
-| **≤ 15 s** | from Flagsmith's verdict to **Unhealthy** on the feature in Flagsmith's own dashboard |
+<table>
+<tr>
+<td align="center"><h2>0</h2><sub>lines of tracking code<br>in the services under test</sub></td>
+<td align="center"><h2>91%</h2><sub>slower: the new checkout,<br>4,278 shoppers, <b>blocked</b></sub></td>
+<td align="center"><h2>55%</h2><sub>faster: a 3× smaller AI model,<br>608 answers, <b>cleared</b></sub></td>
+<td align="center"><h2>≤ 15 s</h2><sub>from verdict to <b>Unhealthy</b><br>in Flagsmith's own dashboard</sub></td>
+</tr>
+</table>
 
 ---
 
 ## Judges: start here
 
-1. **See it in 60 seconds, nothing to install:** open the [live replay](#). It is the real console playing back a recorded run of both experiments (labelled as a replay; the buttons are off). Press **Take the tour**.
-2. **Watch the [demo video](#)** (2–3 min): real phones order from the shop, Flagsmith judges, "Ship v2" is refused by the server, a person keeps the current checkout.
-3. **Run it yourself:** [Run it yourself](#run-it-yourself). Everything is self-hosted Flagsmith in Docker.
+| | |
+|---|---|
+| **1 · Look (60 s, nothing to install)** | Open the [live console](https://console.65-20-94-39.sslip.io) (read-only, real data from a running self-hosted Flagsmith). Press **Take the tour**. Flip the **theme** flag. |
+| **2 · Watch (2–3 min)** | The demo video (link on the submission page): real phones order from the shop, Flagsmith judges, "Ship v2" is refused by the server, a person keeps the current checkout. |
+| **3 · Run** | `npx github:Maheswar-Sah00/spanlift status`, or the whole demo with `./spanlift.sh up` ([Run it yourself](#run-it-yourself)). |
 
 ### Track 03 at a glance
 
 | Track 03 asks for | Spanlift |
 |---|---|
-| **Self-hosted Flagsmith** | Flagsmith's official Docker Compose (tested on 2.295.2) with Experimentation on its Postgres warehouse, set up by one script. Every number in this README came from that instance. |
-| **Integrations and plugins** | An **OpenTelemetry Collector exporter target** that writes Flagsmith Experimentation events; the **OpenFeature** Flagsmith provider + tracing hook in the services; a **Feature Health** webhook provider; the **Admin API** for the gate (`complete` + verified rollout). |
-| **Developer tools** | The Spanlift console (plain-English verdict, live comparison, gate, decision panel, guided tour), the `spanlift gate` CLI for CI (exit 0 only when cleared), setup scripts for experiments and Feature Health. |
-| **Easy for others to reuse** | One YAML file maps spans to metrics. Works with any service in any language that emits OpenTelemetry, including AI calls (standard GenAI spans). The bridge is one small Node service and a Docker image. 21 tests. |
+| **Self-hosted Flagsmith** | Flagsmith's official Docker Compose (tested on 2.295.2) with Experimentation on its Postgres warehouse, set up by one script. Every number here came from that instance. |
+| **Integrations and plugins** | An **OpenTelemetry Collector exporter target** that writes Flagsmith Experimentation events · the **OpenFeature** Flagsmith providers + tracing hook · a **Feature Health** webhook provider · the **Admin API** for the gate (`complete` + verified rollout) · a **GitHub Action** that gates deploys. |
+| **Developer tools** | The **`spanlift` CLI** (`status`, `watch`, `gate --wait` for CI, `init`, `bridge`, `demo`) · the console (verdict, live map, comparison, gate, decision panel, guided tour, light/dark) · setup scripts. |
+| **Easy for others to reuse** | One YAML file maps spans to metrics. Any service, any language that emits OpenTelemetry, including AI calls (standard GenAI spans). One small Node service, a Docker image, one-line install. 37 tests. |
 
 ---
 
-## The problem
+## How it works
 
-To measure a Flagsmith experiment today, a developer adds tracking code at every point that matters: start a timer before checkout, send `checkout_time` after it, send `order_completed`, send `order_failed` in the error branch, send `revenue`, attach the user. Then again in the next service, in the next language, for the next experiment.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/diagrams/architecture-dark.svg">
+  <img alt="Architecture: services emit traces with the flag variant; the Collector sends a copy to Spanlift; Spanlift posts events to Flagsmith; the gate reads Flagsmith's verdict; a person decides" src="assets/diagrams/architecture.svg">
+</picture>
 
-**Your services already record all of this.** Every production system that uses OpenTelemetry writes a trace for each request: which steps ran, how long each took, whether it failed. And the OpenFeature tracing hook already writes which flag variant the user got onto that same trace.
+1. **Your service evaluates the flag** through OpenFeature with the Flagsmith provider. The tracing hook stamps flag, variant and identity onto the span ([semantic conventions](https://opentelemetry.io/docs/specs/semconv/feature-flags/feature-flags-spans)).
+2. **The Collector gets one extra exporter** ([`infra/otelcol-spanlift.yml`](infra/otelcol-spanlift.yml)) and sends Spanlift a copy of every trace.
+3. **The bridge** turns spans into `$flag_exposure` + metric events per identity and posts them to Flagsmith's events API, the same endpoint the SDKs use.
+4. **Flagsmith Experimentation does the statistics:** lift, 95% interval, chance to win.
+5. **The gate** enforces the experiment's own goals in code. **A person** makes the final call.
+6. **Flagsmith shows it too:** the verdict lands on the feature as Feature Health.
 
-Spanlift connects the two. It reads the traces you already send and turns them into Flagsmith Experimentation events. No tracking code.
+<details>
+<summary><b>The gate's rules, exactly</b></summary>
 
-LaunchDarkly sells exactly this as a paid feature ([metrics from OpenTelemetry traces](https://launchdarkly.com/docs/home/metrics/create-trace-metrics)). Flagsmith has no equivalent, and it is the direction Flagsmith's own engineers explored ([#6918](https://github.com/Flagsmith/flagsmith/issues/6918), [#7012](https://github.com/Flagsmith/flagsmith/issues/7012), [#7013](https://github.com/Flagsmith/flagsmith/issues/7013): product events through an OpenTelemetry Collector).
+<br>
 
-### Without Spanlift, in every service
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/diagrams/gate-dark.svg">
+  <img alt="The gate's decision: evidence, split, guardrails, goal; refuse, wait or ship; then a person" src="assets/diagrams/gate.svg">
+</picture>
+
+- **wait** until Flagsmith's floor of 50 identities per variant;
+- **refuse** if a guardrail moved the forbidden way with ≥ 95% probability, or the traffic split is broken (sample-ratio mismatch);
+- **ship** only when the goal metric won with ≥ 95% probability and every guardrail is clean.
+
+Rolling out a variant the gate refused is rejected by the server (HTTP 409), whatever the page says. Keeping control is always allowed. Either way Spanlift completes the experiment in Flagsmith and checks that 25 brand-new identities get the chosen variant ([#9120](https://github.com/Flagsmith/flagsmith/issues/9120)). If Flagsmith is down, events wait in a queue and are delivered when it is back.
+
+![The same verdict inside Flagsmith: checkout_v2 is Unhealthy](assets/screens/flagsmith-feature-health-unhealthy.png)
+
+</details>
+
+### Without Spanlift vs with Spanlift
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/diagrams/before-after-dark.svg">
+  <img alt="Before: trackEvent calls in every service. After: one YAML mapping, outside the code" src="assets/diagrams/before-after.svg">
+</picture>
+
+<details>
+<summary><b>The code you no longer write</b></summary>
+
+<br>
+
+**Without Spanlift, in every service:**
 
 ```go
 start := time.Now()
@@ -61,7 +108,7 @@ fs.TrackEvent("order.completed", &flagsmith.EventOptions{Identifier: req.UserId,
 fs.TrackEvent("order.revenue", &flagsmith.EventOptions{Identifier: req.UserId, Value: order.Total})
 ```
 
-### With Spanlift, once, outside your code ([`bridge/spanlift.yaml`](bridge/spanlift.yaml))
+**With Spanlift, once, outside your code** ([`bridge/spanlift.yaml`](bridge/spanlift.yaml)):
 
 ```yaml
 metrics:
@@ -76,48 +123,80 @@ metrics:
     value: attribute:demo.order.amount
 ```
 
+</details>
+
+**Why it matters.** To measure a Flagsmith experiment today, a developer hand-writes tracking calls at every point that matters, in every service, in every language, for every experiment. The services already record all of it in their traces, and OpenFeature already writes the variant onto the same trace. Spanlift needs nothing more: no helper library in your service, just the standard OpenFeature tracing hook and one YAML file. Any span becomes any metric (a duration, an attribute such as the order total, success or failure), and Flagsmith's own statistics judge it. LaunchDarkly sells this as a paid feature ([metrics from OpenTelemetry traces](https://launchdarkly.com/docs/home/metrics/create-trace-metrics)); Flagsmith has no equivalent, and it is the direction Flagsmith's own engineers explored ([#6918](https://github.com/Flagsmith/flagsmith/issues/6918), [#7012](https://github.com/Flagsmith/flagsmith/issues/7012), [#7013](https://github.com/Flagsmith/flagsmith/issues/7013)).
+
 ---
 
-## How it works
+## A release with Spanlift
 
-```mermaid
-flowchart LR
-  A[Shopper] --> B[Your service]
-  B -- "which variant? (OpenFeature + Flagsmith provider)" --> F[(Flagsmith)]
-  B -- traces it already sends --> C[OpenTelemetry Collector]
-  C -- "+1 exporter" --> S[Spanlift bridge]
-  S -- "$flag_exposure + metric events" --> F
-  F -- "Bayesian results per metric" --> G[Spanlift gate]
-  G -- "Unhealthy / Healthy" --> FH[Flagsmith Feature Health]
-  G --> P{Person}
-  P -- "Ship v2: refused while a rule is red" --> G
-  P -- "Keep control: completes the experiment, verifies 25 new identities" --> F
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/diagrams/workflow-dark.svg">
+  <img alt="Workflow: start an experiment, shoppers split, traces tagged, events sent, Flagsmith judges, spanlift gate fails CI while a guardrail is red, a person approves, rollout verified" src="assets/diagrams/workflow.svg">
+</picture>
+
+### Install the CLI
+
+```sh
+# macOS / Linux
+curl -fsSL https://raw.githubusercontent.com/Maheswar-Sah00/spanlift/main/install.sh | sh
+```
+```powershell
+# Windows (PowerShell)
+irm https://raw.githubusercontent.com/Maheswar-Sah00/spanlift/main/install.ps1 | iex
+```
+```sh
+# or, with Node 20+ and nothing to install
+npx github:Maheswar-Sah00/spanlift status
 ```
 
-1. **Your service evaluates the flag** through OpenFeature with the Flagsmith provider. OpenFeature's tracing hook stamps the flag, variant and identity onto the active span (OpenTelemetry's [feature-flag semantic conventions](https://opentelemetry.io/docs/specs/semconv/feature-flags/feature-flags-spans)).
-2. **The Collector gets one extra exporter** ([`infra/otelcol-spanlift.yml`](infra/otelcol-spanlift.yml)) and sends a copy of every trace to Spanlift.
-3. **The bridge** ([`bridge/src`](bridge/src)) finds each flag evaluation, sends one `$flag_exposure` per identity, and turns the spans named in `spanlift.yaml` into metric events for the same identity (duration, a span attribute, success or error). It posts them to Flagsmith's events API, the same endpoint the SDKs use. If Flagsmith is down, events wait in a queue and are delivered when it is back.
-4. **Flagsmith Experimentation does the statistics:** lift, 95% interval and chance to win for every metric.
-5. **The gate** ([`bridge/src/gate.js`](bridge/src/gate.js)) applies the experiment's own goals as hard rules, in code:
-   - **wait** until Flagsmith's floor of 50 identities per variant;
-   - **refuse** if a guardrail moved the forbidden way with ≥ 95% probability, or the traffic split is broken (sample-ratio mismatch);
-   - **ship** only when the goal metric won with ≥ 95% probability and every guardrail is clean.
-6. **A person decides** in the console (or `spanlift gate --approve` in CI). Rolling out a variant the gate refused is rejected by the server (HTTP 409), whatever the page says. Keeping control is always allowed. Either way Spanlift completes the experiment in Flagsmith and checks 25 brand-new identities get the chosen variant ([#9120](https://github.com/Flagsmith/flagsmith/issues/9120)).
-7. **Flagsmith shows it too.** Spanlift reports each verdict to Flagsmith's Feature Health webhook provider, so a blocked rollout is **Unhealthy** on the feature, with the reason and a link back.
+The installers never use sudo or admin rights; they check Node, npm and git, then run `npm i -g github:Maheswar-Sah00/spanlift`.
 
-![The same verdict inside Flagsmith: checkout_v2 is Unhealthy](assets/screens/flagsmith-feature-health-unhealthy.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/screens/cli-status-dark.png">
+  <img alt="spanlift status: checkout v2 blocked (56% slower), the AI model cleared (49% faster)" src="assets/screens/cli-status-light.png" width="720">
+</picture>
+<br><sub>Real output against the running bridge, 28 Nov 2026, 08:03 IST. The experiment keeps running, so these counts have grown since the 27 Nov snapshot in the Proof section; the verdicts are the same.</sub>
+
+| Command | What it does |
+|---|---|
+| `spanlift status` | Both experiments at a glance: verdict, shoppers, time distribution, every rule |
+| `spanlift watch` | Live stream of checkouts or answers as they become Flagsmith events |
+| `spanlift gate --wait` | For CI: exits **0** cleared · **1** refused · **2** still waiting · **70** error; `--summary` writes a Markdown report |
+| `spanlift init` | Writes a starter `spanlift.yaml` |
+| `spanlift bridge` | Runs the bridge (OTLP in, Flagsmith events out, console on :7070) |
+| `spanlift demo` | Points you at the full local demo |
+
+### Gate a deploy with GitHub Actions
+
+```yaml
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: Maheswar-Sah00/spanlift@main
+        with:
+          flagsmith-api: ${{ vars.FLAGSMITH_API }}
+          admin-token: ${{ secrets.FLAGSMITH_ADMIN_TOKEN }}
+          environment-key: ${{ secrets.FLAGSMITH_ENV_KEY }}
+          flag: checkout_v2
+          variant: v2
+  deploy:
+    needs: gate        # never runs while a guardrail is red
+```
+
+The job fails while the gate refuses and writes the reason to the run summary. Full example: [`examples/github-workflow.yml`](examples/github-workflow.yml).
 
 ---
 
 ## Proof: two real experiments on self-hosted Flagsmith
 
-Numbers as of 27 November 2026. The checkout experiment keeps running while the shop runs, so the console shows newer counts; the AI experiment's sample size was fixed before looking at its results.
+Numbers as of 27 November 2026. The shop is the [OpenTelemetry Demo](https://github.com/open-telemetry/opentelemetry-demo) (an online telescope shop, about 20 services). Its storefront is restyled (UI only: the session flow, API routes and order payload are unchanged; changed files say "Modified by Spanlift"), and the checkout carries the experiment. It has no event or metric code.
 
-The shop is the [OpenTelemetry Demo](https://github.com/open-telemetry/opentelemetry-demo) (an online telescope shop with about 20 services), unchanged except for the experiments themselves.
+### 1 · Checkout v2 "price lock": **blocked**
 
-### 1. Checkout v2: "price lock" (blocked)
-
-v2 re-reads every price, waits 150 ms, re-reads and refuses the order if a price moved. **This slowdown is planted on purpose** so the gate has something real to catch; we say so up front. The shop's change is the experiment itself ([`shop/checkout.patch`](shop/checkout.patch): the Flagsmith provider, one flag check and the v2 code). It has no event or metric code.
+v2 re-reads every price, waits 150 ms, re-reads and refuses the order if a price moved. **The slowdown is planted on purpose** so the gate has something real to catch ([`shop/checkout.patch`](shop/checkout.patch): the Flagsmith provider, one flag check and the v2 code).
 
 | Measure (Flagsmith Experimentation) | Current | v2 | Verdict |
 |---|---|---|---|
@@ -125,64 +204,100 @@ v2 re-reads every price, waits 150 ms, re-reads and refuses the order if a price
 | Checkout time, average (guardrail: must not rise) | 337 ms | 644 ms | **+91%**, 95% range +52% to +131%, **100% sure: red** |
 | Revenue per shopper (goal) | | | +3.2%, 69% chance v2 is better: not proven |
 | Orders completed / failed (guardrails) | | | no change / none in either group |
-| **Gate** | | | **BLOCKED**. "Ship v2" is refused with HTTP 409; Flagsmith shows the feature as Unhealthy |
+| **Gate** | | | **BLOCKED**: "Ship v2" is refused with HTTP 409; Flagsmith shows the feature as Unhealthy |
 
 ![Trying to ship v2 anyway: the server refuses, and the attempt is in the history](assets/screens/console-refused.png)
+<sub>Trying "Ship v2 to everyone" on the live console, 28 Nov 2026, 01:54 IST: the server refuses in code, nothing changes in Flagsmith, the attempt is logged.</sub>
 
-### 2. The shop's AI assistant: a 3× smaller model (cleared)
+### 2 · The shop's AI assistant, a 3× smaller model: **cleared**
 
-The assistant ([`shop/assistant`](shop/assistant)) answers shoppers' questions about a product with a small language model on [Ollama](https://ollama.com), on a laptop CPU. A Flagsmith flag picks the model per shopper: **Qwen2.5 1.5B** (current) or **Qwen2.5 0.5B** (v2). Its telemetry is standard: [OpenLLMetry](https://github.com/traceloop/openllmetry) (Traceloop) writes a GenAI span for every model call (`chat <model>`, token counts). The assistant grades price questions against the shop's catalog and writes `app.answer.correct` on its span; that is the product's own quality check. **Nothing in the bridge is specific to AI:** this experiment is four new entries in `spanlift.yaml`.
+The assistant ([`shop/assistant`](shop/assistant)) answers product questions with a small language model on [Ollama](https://ollama.com), on a laptop CPU. A Flagsmith flag picks **Qwen2.5 1.5B** (current) or **Qwen2.5 0.5B** (v2) per shopper. [OpenLLMetry](https://github.com/traceloop/openllmetry) writes a standard GenAI span for every model call; the assistant grades price answers against the catalog (`app.answer.correct`). **Nothing in the bridge is specific to AI:** this experiment is four entries in `spanlift.yaml`.
 
 | Measure (Flagsmith Experimentation) | 1.5B | 0.5B | Verdict |
 |---|---|---|---|
-| Shoppers (sample size fixed before looking at results) | 298 | 310 | split is fair (p = 0.63) |
+| Shoppers (sample size fixed before looking) | 298 | 310 | split is fair (p = 0.63) |
 | Answer time, average (goal: must fall) | 2.47 s | 1.12 s | **55% faster**, 100% chance v2 is better |
-| Correct answers (guardrail: must not fall) | 76.5% | 74.0% | -3.2%, but only 78% likely to be a real drop: **not proven** |
+| Correct answers (guardrail: must not fall) | 76.5% | 74.0% | −3.2%, only 78% likely to be real: **not proven** |
 | Failed answers (guardrail) | 1 | 0 | none with v2 |
 | **Gate** | | | **CLEARED**, waiting for a person |
 
-![The AI assistant experiment: the smaller model is 55% faster and no rule broke](assets/screens/console-ai-cleared.png)
+![The AI assistant experiment: the smaller model is 55% faster and no rule broke](assets/screens/console-ai-cleared-dark.png)
+<sub>Replay of the same real run.</sub>
 
 The two experiments end opposite ways. That is the point: the gate is not a "no" machine. It blocks proven harm and lets proven wins through to a person.
 
 ---
 
+## The console
+
+| | |
+|---|---|
+| ![Light and dark: the theme is a feature flag](assets/screens/console-theme-split.png) | ![The console on phones, dark and light](assets/screens/phone-both.png) |
+| **The theme is a feature flag.** Flip it in the nav: the page sweeps from light to dark. | **Works on a phone** for whoever signs off. |
+
+![Side by side: v2's typical checkout takes 2.1× as long](assets/screens/console-compare-dark.png)
+<sub>Live comparison, the distribution of checkout times, and the numbers Flagsmith judges on.</sub>
+
+### The shop, in the same design
+
+| | |
+|---|---|
+| <picture><source media="(prefers-color-scheme: dark)" srcset="assets/screens/store-dark.png"><img alt="The Astronomy Shop storefront, restyled" src="assets/screens/store-light.png"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="assets/screens/product-dark.png"><img alt="A product page with the AI assistant entry" src="assets/screens/product-light.png"></picture> |
+| **Storefront.** UI only: session flow, API routes and order payload are unchanged. | **Product page.** "Ask about this product" opens the AI assistant (experiment 2). |
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/screens/assistant-dark.png">
+  <img alt="The shop's AI assistant, restyled to match the console, light and dark" src="assets/screens/assistant-light.png">
+</picture>
+<sub>The shop, the AI assistant and the console share one set of design tokens ([`design/tokens.css`](design/tokens.css)); the theme follows you between them (`?theme=`).</sub>
+
+---
+
 ## Why this only works on Flagsmith
 
-- **Experimentation's events API and warehouse.** Spanlift posts `$flag_exposure` and metric events to Flagsmith's own events endpoint, and they land in the self-hosted Postgres warehouse. Nothing leaves your infrastructure.
-- **Per-metric Bayesian results with direction.** Flagsmith computes lift, interval and a direction-aware chance to win for every metric. The gate reads them as they are; it does no statistics of its own except one: Flagsmith 2.295 often returns no sample-ratio check (`srm_p_value: null`), so Spanlift runs that test on Flagsmith's own counts and says so.
-- **Guardrails Flagsmith records but does not enforce.** Every experiment metric has an expected direction ("should not increase"). Flagsmith stores it; Spanlift enforces it at rollout.
-- **The experiment lifecycle.** `complete` with a rollout decision, then a check of 25 fresh identities, because a completed experiment can leave the old split in place ([#9120](https://github.com/Flagsmith/flagsmith/issues/9120)).
-- **OpenFeature + Flagsmith providers.** The services evaluate flags through the Flagsmith OpenFeature providers (Go and Node), and OpenFeature's tracing hook puts the variant on the trace. That hook is the layer Flagsmith's DevRel works on in the OpenFeature spec ([#373](https://github.com/open-feature/spec/issues/373), [#390](https://github.com/open-feature/spec/issues/390)).
-- **Feature Health.** The verdict appears on the feature in Flagsmith through its Webhook provider.
+| Flagsmith feature | What Spanlift does with it |
+|---|---|
+| **Experimentation events API + warehouse** | Posts `$flag_exposure` and metric events to Flagsmith's own endpoint; they land in the self-hosted Postgres warehouse. Nothing leaves your infrastructure. |
+| **Per-metric Bayesian results with direction** | Reads lift, interval and direction-aware chance to win as they are. One exception: Flagsmith 2.295 often returns no sample-ratio check (`srm_p_value: null`), so Spanlift runs that test on Flagsmith's own counts and says so. |
+| **Guardrail directions** | Flagsmith stores "should not increase"; Spanlift enforces it at rollout. |
+| **Experiment lifecycle** | `complete` with a rollout decision, then a check of 25 fresh identities ([#9120](https://github.com/Flagsmith/flagsmith/issues/9120)). |
+| **OpenFeature providers** | Flagsmith's Go and Node providers; OpenFeature's tracing hook puts the variant on the trace, the layer Flagsmith's DevRel works on in the spec ([#373](https://github.com/open-feature/spec/issues/373), [#390](https://github.com/open-feature/spec/issues/390)). |
+| **Feature Health** | The verdict appears on the feature through the Webhook provider. |
 
 ---
 
 ## Run it yourself
 
-You need Docker Desktop with about **8 GB** of memory for Docker, Node 20+, Git and a bash shell (Git Bash works on Windows). The OpenTelemetry Demo is large: the first start downloads several GB and takes 15–30 minutes.
+You need Docker Desktop with about **8 GB** for Docker, Node 20+, Git and bash (Git Bash on Windows). The first start downloads several GB and takes 15–30 minutes.
 
 ```sh
 git clone https://github.com/Maheswar-Sah00/spanlift && cd spanlift
-./spanlift.sh up
+./spanlift.sh up        # status · down
 ```
 
-That one command:
-1. starts self-hosted Flagsmith with Experimentation, and sets it up from zero ([`scripts/bootstrap-flagsmith.mjs`](scripts/bootstrap-flagsmith.mjs): admin account, organisation, project, environment, server-side key, the Postgres experimentation warehouse, written to `.env`);
+<details>
+<summary><b>What that one command does</b></summary>
+
+1. starts self-hosted Flagsmith with Experimentation and sets it up from zero ([`scripts/bootstrap-flagsmith.mjs`](scripts/bootstrap-flagsmith.mjs): admin, organisation, project, environment, server-side key, the Postgres experimentation warehouse, written to `.env`);
 2. creates both experiments with their flags and metrics ([`scripts/setup-experiment.mjs`](scripts/setup-experiment.mjs));
 3. turns on Feature Health in the dashboard ([`scripts/enable-feature-health-ui.mjs`](scripts/enable-feature-health-ui.mjs));
-4. builds the three changed images (checkout, Spanlift, the assistant) and starts the shop with Spanlift. The shop's files are in `otel-demo/`: the subset of the OpenTelemetry Demo it needs, at a pinned commit, with the checkout experiment applied;
+4. builds the changed images (checkout, storefront, Spanlift, the assistant) and starts the shop with Spanlift (`otel-demo/`: the subset of the OpenTelemetry Demo it needs, at a pinned commit);
 5. pulls the two Qwen2.5 models into Ollama.
 
-`./spanlift.sh status` prints the links, `./spanlift.sh down` stops everything. The setup steps were tested on an empty Flagsmith; every script is safe to run again.
+Every script is safe to run again. The load generator shops on its own; to ask the AI as 300 shoppers: `node scripts/ask-assistant.mjs 300 1`.
 
-The load generator shops on its own. To ask the AI assistant as 300 shoppers: `node scripts/ask-assistant.mjs 300 1`.
+</details>
 
-Open **http://127.0.0.1:7077** (use 127.0.0.1, not localhost, on Windows with WSL). Flagsmith refreshes results at most every 5 minutes and needs 50 shoppers per group.
+| Open | |
+|---|---|
+| Spanlift console | http://127.0.0.1:7077 (127.0.0.1, not localhost, on Windows with WSL) |
+| Flagsmith | http://localhost:8000 |
+| The shop | http://localhost:8080 |
+| Ask the AI | http://127.0.0.1:7088 |
 
-**In CI:** `node bridge/bin/spanlift.js gate` exits 0 only when the gate cleared the experiment (1 refused, 2 waiting).
+Flagsmith refreshes results at most every 5 minutes and needs 50 shoppers per group.
 
-**Use it on your own services:** add the OpenFeature tracing hook where you evaluate the flag, add the exporter in [`infra/otelcol-spanlift.yml`](infra/otelcol-spanlift.yml) to your Collector, list your flag and spans in `spanlift.yaml`, and create matching metrics in Flagsmith.
+**On your own services:** add the OpenFeature tracing hook where you evaluate the flag, add the exporter from [`infra/otelcol-spanlift.yml`](infra/otelcol-spanlift.yml) to your Collector, run `spanlift init` and list your flag and spans in `spanlift.yaml`, create matching metrics in Flagsmith.
 
 ---
 
@@ -190,12 +305,13 @@ Open **http://127.0.0.1:7077** (use 127.0.0.1, not localhost, on Windows with WS
 
 - **The traffic is simulated shoppers on a real system.** Checkouts come from the OpenTelemetry Demo's load generator; AI questions from [`scripts/ask-assistant.mjs`](scripts/ask-assistant.mjs). The traces, flag evaluations, events and Flagsmith's statistics are all real. Real phones appear in the video.
 - **Checkout v2's slowdown is planted** (a 150 ms wait plus re-reads). The AI result is not planted.
-- **The gate blocks proven harm, not likely harm.** The smaller model's correct answers fell 3.2% with 78% probability. That is not proof, so the gate cleared it and left the call to a person. A stricter rule ("prove it did not fall by more than 2 points") is the next step.
+- **The gate blocks proven harm, not likely harm.** The smaller model's correct answers fell 3.2% with 78% probability: not proof, so the gate cleared it and left the call to a person. A stricter rule ("prove it did not fall by more than 2 points") is the next step.
 - **One variant key per experiment** (`v2` against control).
 - **OTLP over HTTP with JSON** from the Collector. gRPC and protobuf are not supported yet.
 - **The live view is in memory** and resets when the bridge restarts. Flagsmith stays the source of truth; the console then shows Flagsmith's numbers.
-- **Feature Health in a self-hosted dashboard** needs Flagsmith's own UI flag (`feature_health`); [`scripts/enable-feature-health-ui.mjs`](scripts/enable-feature-health-ui.mjs) sets it up. The events API works without it.
+- **Feature Health in a self-hosted dashboard** needs Flagsmith's own UI flag (`feature_health`); [`scripts/enable-feature-health-ui.mjs`](scripts/enable-feature-health-ui.mjs) sets it up.
 - **The AI assistant runs on CPU** and slows down when the shop is busy.
+- **The CLI installs from GitHub** (`npx github:…`), not from the npm registry.
 
 ---
 
@@ -205,19 +321,21 @@ Open **http://127.0.0.1:7077** (use 127.0.0.1, not localhost, on Windows with WS
 |---|---|
 | [`bridge/`](bridge) | Spanlift: OTLP receiver, span mapper, Flagsmith sink, gate, Feature Health reporter, console, CLI, tests |
 | [`bridge/spanlift.yaml`](bridge/spanlift.yaml) | Which flags are experiments and which spans become metrics |
+| [`action.yml`](action.yml), [`examples/`](examples) | The GitHub Action that gates a deploy, and an example workflow |
+| [`install.sh`](install.sh), [`install.ps1`](install.ps1) | One-line installers for the CLI |
 | [`infra/`](infra) | Flagsmith compose, the shop override, the Collector exporter, the Feature Health UI flag |
-| [`otel-demo/`](otel-demo) | The subset of the OpenTelemetry Demo the shop needs (commit `d228250`), with the checkout experiment applied |
-| [`shop/checkout.patch`](shop/checkout.patch), [`shop/setup.sh`](shop/setup.sh) | The checkout experiment as a patch; `setup.sh` re-fetches upstream and re-applies it if `otel-demo/` is missing |
-| [`shop/assistant/`](shop/assistant) | The AI product assistant (Node, OpenFeature, OpenLLMetry, Ollama) |
+| [`otel-demo/`](otel-demo) | The subset of the OpenTelemetry Demo the shop needs (commit `d228250`), with the experiment and the restyled storefront |
+| [`shop/`](shop) | The checkout experiment as a patch, the storefront patch, setup, and the AI assistant (Node, OpenFeature, OpenLLMetry, Ollama) |
 | [`scripts/`](scripts) | Experiment setup, bot shoppers, Feature Health setup, replay recorder and site builder |
+| [`design/`](design), [`assets/diagrams/`](assets/diagrams) | Design tokens (light/dark) and the Excalidraw diagrams (`.excalidraw` files open on excalidraw.com) |
 | [`site/`](site) | The always-on replay page |
 
 ## AI tools used
 
-Spanlift was built with **Claude Code** (Anthropic's coding agent) working with the author: code, tests, the console, scripts and this README. The author chose the idea and the experiments, reviewed the work, and ran and checked every result. The demo's AI assistant uses **Qwen2.5** (1.5B and 0.5B) through Ollama.
+Spanlift was built with **Claude Code** (Anthropic's coding agent) working with the author: code, tests, the console, the CLI, scripts, diagrams and this README. The author chose the idea and the experiments, reviewed the work, and ran and checked every result. The demo's AI assistant uses **Qwen2.5** (1.5B and 0.5B) through Ollama.
 
 ## Credits
 
-[Flagsmith](https://github.com/Flagsmith/flagsmith) (BSD-3-Clause), [OpenTelemetry Demo](https://github.com/open-telemetry/opentelemetry-demo) (Apache-2.0; `otel-demo/` keeps its files and licence headers), [OpenFeature](https://openfeature.dev), [OpenLLMetry](https://github.com/traceloop/openllmetry) (Apache-2.0), [Ollama](https://ollama.com), [Qwen2.5](https://huggingface.co/Qwen) (Apache-2.0).
+[Flagsmith](https://github.com/Flagsmith/flagsmith) (BSD-3-Clause), [OpenTelemetry Demo](https://github.com/open-telemetry/opentelemetry-demo) (Apache-2.0; `otel-demo/` keeps its files and licence headers; the assistant's product photos in `shop/assistant/public/img/` are the demo's own, resized), [OpenFeature](https://openfeature.dev), [OpenLLMetry](https://github.com/traceloop/openllmetry) (Apache-2.0), [Ollama](https://ollama.com), [Qwen2.5](https://huggingface.co/Qwen) (Apache-2.0), [Geist](https://vercel.com/font) (OFL), [Excalidraw](https://excalidraw.com) (MIT).
 
 Spanlift is BSD-3-Clause, like Flagsmith.

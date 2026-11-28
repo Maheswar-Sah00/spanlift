@@ -4,445 +4,585 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Spanlift — is the new checkout safe to ship?</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='9.5' fill='%237A33D6'/%3E%3Cpath d='M11.2 6.8v14.6' stroke='%23F7EEDC' stroke-width='2.3' stroke-linecap='round'/%3E%3Cpath d='M12.3 7.4h11.9l-3.3 3.5 3.3 3.5H12.3z' fill='%23F2B33D'/%3E%3Crect x='7' y='22.4' width='22' height='3.7' rx='1.85' fill='%23F7EEDC'/%3E%3Crect x='11' y='27.6' width='14' height='3.7' rx='1.85' fill='%23F4705A'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2308090A'/%3E%3Crect x='5' y='7.5' width='14' height='4' rx='2' fill='%23fff'/%3E%3Crect x='11' y='14.5' width='16' height='4' rx='2' fill='%23fff' opacity='.6'/%3E%3Crect x='8' y='21.5' width='9' height='4' rx='2' fill='%23fff' opacity='.35'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT@0,9..144,300..700,0..100;1,9..144,300..700,0..100&family=Figtree:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400..600&display=swap" rel="stylesheet">
+<script>(function(){var d=document.documentElement,q=new URLSearchParams(location.search).get('theme'),t;try{t=q||localStorage.getItem('spanlift-theme')}catch(e){}d.dataset.theme=t==='dark'||t==='light'?t:(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')})();</script>
 <style>
-  :root{
-    --page:#F7F7FC; --paper:#FFFFFF; --wash:#F3F2FA;
-    --ink:#221A4D; --text:#433D5E; --muted:#6B6585; --faint:#9A95AF;
-    --line:#E9E7F3; --line2:#D9D5EA;
-    --sky:#99A0F3; --sky2:#A9AEF4;
-    --purple:#7A33D6; --dot-bg:#F6DDF8; --dot:#8B2FC9; --swoosh:#B172F0;
-    --coral:#F4705A; --coral2:#E95B44;
-    --control:#6650D8; --v2:#C98300;  /* data series, validated on white */
-    --bad:#C9342F; --good:#1E8452;    /* status only, always with an icon + words */
-    --bad-bg:#FFF2EF; --bad-line:#F2BEB4; --good-bg:#EEF8F2; --good-line:#B5DEC6;
-    --r:20px; --ease:cubic-bezier(.22,.8,.24,1);
-    --serif:"Fraunces",Georgia,serif; --sans:"Figtree",system-ui,sans-serif;
-    --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .13 0 0 0 0 .10 0 0 0 0 .30 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-    --swoosh-svg:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 24' preserveAspectRatio='none'%3E%3Cpath d='M4 17C52 9 118 6 170 8s88 6 126 3' fill='none' stroke='black' stroke-width='6' stroke-linecap='round'/%3E%3C/svg%3E");
+  /* ---------- Tokens: one design, two themes (the theme itself is a flag) ---------- */
+  :root{--font:"Geist",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"Geist Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;--ease:cubic-bezier(.22,.8,.24,1)}
+  :root,[data-theme="light"]{
+    color-scheme:light;
+    --bg:#FDFCFC; --surface:#FFFFFF; --sunken:#F5F4F2; --ink:#08090A; --text:#2C2F34; --muted:#5C6370; --faint:#6B717C; --line:#E8E6E3; --line2:#D9D6D2;
+    --control:#1C7FA6; --v2:#7A3FF2;
+    --good:#2E7D32; --good-bg:#EEF6ED; --good-line:#BFDCBD;
+    --warn:#9A5B00; --warn-bg:#FCF3E2;
+    --bad:#C0352A; --bad-bg:#FCF0ED; --bad-line:#F0C4BD;
+    --btn:#08090A; --btn-fg:#FFFFFF; --btn2:#FFFFFF; --btn2-fg:#08090A;
+    --tile:#FFFFFF; --tile-l:#EEECE8; --tile-r:#E1DED9; --edge:#45484E;
+    --slab:#F6F5F2; --slab-l:#EAE8E4; --slab-r:#DEDBD6; --slab-edge:#8D9097;
+    --fast:#A8D488; --fast-l:#8FC16C; --fast-r:#7CAE59; --fast-edge:#4C7C33;
+    --slow:#F4C76E; --slow-l:#E6B152; --slow-r:#D39C3E; --slow-edge:#8F6418;
+    --fail:#F08E80; --fail-l:#E07364; --fail-r:#CB5E50; --fail-edge:#9A3328;
+    --cube:#FFFFFF; --cube-l:#E7E5E1; --cube-r:#D5D2CD;
+    --dash:#A3A7AE; --packet:#08090A; --grid:rgba(8,9,10,.05);
+    --frame:linear-gradient(135deg,#D3DCE5 0%,#ECEAE7 36%,#EEEBE8 62%,#F1D6C4 100%);
+    --panel:#FBFAF8; --shadow:0 1px 2px rgba(8,9,10,.04),0 12px 32px -22px rgba(8,9,10,.25);
   }
+  [data-theme="dark"]{
+    color-scheme:dark;
+    --bg:#0A0A0B; --surface:#111113; --sunken:#18181B; --ink:#EDEDEE; --text:#C6C8CC; --muted:#9A9FA8; --faint:#8B909A; --line:#222226; --line2:#303036;
+    --control:#3399BB; --v2:#9B7FFF;
+    --good:#8FC66C; --good-bg:rgba(143,198,108,.08); --good-line:rgba(143,198,108,.35);
+    --warn:#E3AA3E; --warn-bg:rgba(227,170,62,.09);
+    --bad:#F2725F; --bad-bg:rgba(242,114,95,.08); --bad-line:rgba(242,114,95,.4);
+    --btn:#EDEDEE; --btn-fg:#0A0A0B; --btn2:#151517; --btn2-fg:#EDEDEE;
+    --tile:#1E1E22; --tile-l:#161619; --tile-r:#111114; --edge:#5C5F66;
+    --slab:#141417; --slab-l:#0F0F11; --slab-r:#0C0C0E; --slab-edge:#45474D;
+    --fast:#3E5530; --fast-l:#324626; --fast-r:#283A1E; --fast-edge:#9BCB72;
+    --slow:#5E4720; --slow-l:#4C3A1A; --slow-r:#3D2F15; --slow-edge:#E5B254;
+    --fail:#5E2823; --fail-l:#4C211D; --fail-r:#3D1A17; --fail-edge:#F2826F;
+    --cube:#E9E9EB; --cube-l:#C8C8CC; --cube-r:#ACACB1;
+    --dash:#5D6067; --packet:#F4F4F5; --grid:rgba(255,255,255,.04);
+    --frame:linear-gradient(135deg,#68879A 0%,#1B1C20 38%,#1B1C20 62%,#C9A797 100%);
+    --panel:#0E0E10; --shadow:0 1px 2px rgba(0,0,0,.4),0 16px 40px -24px rgba(0,0,0,.8);
+  }
+  ::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
   *{box-sizing:border-box}
   [hidden]{display:none!important}
-  html,body{margin:0;background:var(--page);color:var(--text);font:16px/1.6 var(--sans);-webkit-font-smoothing:antialiased}
+  html{scroll-behavior:smooth}
+  html,body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 var(--font);-webkit-font-smoothing:antialiased;font-feature-settings:"ss01"}
+  ::selection{background:var(--v2);color:#fff}
   a{color:inherit}
-  .mono{font-family:"JetBrains Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums}
-  .wrap{max-width:1180px;margin:0 auto;padding:0 28px}
-  .serif{font-family:var(--serif);font-variation-settings:"SOFT" 40}
+  h1,h2,h3,h4{font-weight:400;color:var(--ink);margin:0}
+  .mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+  .lbl{font:400 11.5px/1.3 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+  .wrap{max-width:1240px;margin:0 auto;padding:0 32px}
+  .nobr{white-space:nowrap}
+  .btn:focus-visible,.help:focus-visible,input:focus-visible,.step:focus-visible,.term:focus-visible,.tab:focus-visible,.gate-tile:focus-visible,.flag:focus-visible,.brand:focus-visible{outline:2px solid var(--v2);outline-offset:2px}
 
-  /* ---------- Sky band + floating pill nav ---------- */
-  .sky{position:relative;background:linear-gradient(180deg,var(--sky) 0%,var(--sky2) 100%);padding-bottom:34px;overflow:hidden}
-  .sky::before{content:"";position:absolute;inset:0;background:var(--grain);opacity:.22;mix-blend-mode:multiply;pointer-events:none}
-  .sky.has-art{background:var(--sky) url(art/hero.jpg) center 75%/cover no-repeat;height:clamp(460px,45.3vw,800px);padding-bottom:0}
-  .sky.has-art::before{display:none}
-  .top{position:relative;z-index:3;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px;padding-top:28px;padding-bottom:12px}
-  .brand{display:flex;align-items:center;gap:11px;font:600 28px/1 var(--serif);font-variation-settings:"SOFT" 60;color:var(--ink);letter-spacing:-.015em;text-decoration:none;justify-self:start}
-  .logo{width:36px;height:36px;flex:none}
-  .pillbar{display:flex;align-items:center;gap:4px;padding:5px;border-radius:999px;background:rgba(255,255,255,.66);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.75),0 1px 3px rgba(34,26,77,.08)}
-  .navpill{justify-self:center}
-  .actions{justify-self:end}
-  .chip{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;color:var(--muted);font-size:14px;white-space:nowrap}
-  .chip b{color:var(--ink);font-weight:600}
-  .live{width:8px;height:8px;border-radius:50%;background:var(--good);animation:pulse 1.8s infinite;flex:none}
-  .live.off{background:var(--faint);animation:none}
-  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(30,132,82,.45)}70%{box-shadow:0 0 0 8px rgba(30,132,82,0)}100%{box-shadow:0 0 0 0 rgba(30,132,82,0)}}
+  /* ---------- Nav ---------- */
+  .nav{position:sticky;top:0;z-index:50;background:color-mix(in srgb,var(--bg) 84%,transparent);-webkit-backdrop-filter:saturate(1.3) blur(14px);backdrop-filter:saturate(1.3) blur(14px);border-bottom:1px solid var(--line)}
+  .navin{display:flex;align-items:center;gap:12px;min-height:62px}
+  .brand{display:flex;align-items:center;gap:9px;font:500 18px/1 var(--font);letter-spacing:-.025em;color:var(--ink);text-decoration:none;margin-right:14px}
+  .logo{width:22px;height:22px;flex:none}
   .tabs:empty{display:none}
   .tabs{display:flex;gap:2px}
-  .tab{display:inline-flex;align-items:center;gap:8px;padding:8px 15px;border-radius:999px;color:var(--ink);font:500 15px var(--sans);cursor:pointer;border:0;background:none;transition:background .2s,box-shadow .2s;white-space:nowrap}
-  .tab:hover{background:rgba(255,255,255,.7)}
-  .tab.on{background:#fff;box-shadow:0 1px 3px rgba(34,26,77,.14)}
-  .tab .tw{font:700 10.5px/1 var(--sans);letter-spacing:.06em;text-transform:uppercase;padding:4px 7px;border-radius:999px;background:var(--wash);color:var(--muted)}
-  .tab .tw.refuse{background:#FDE3DE;color:var(--bad)} .tab .tw.ship,.tab .tw.done{background:#DDF2E5;color:var(--good)}
-  .btn{font:600 15px/1 var(--sans);border-radius:999px;padding:13px 20px;border:1px solid var(--line2);background:#fff;color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;transition:transform .15s var(--ease),background .2s,border-color .2s,box-shadow .2s;white-space:nowrap}
-  .btn:hover{border-color:#BDB7D6;box-shadow:0 2px 8px rgba(34,26,77,.08)}
+  .tab{display:inline-flex;align-items:center;gap:8px;background:none;border:0;cursor:pointer;color:var(--muted);font:400 14.5px var(--font);padding:7px 11px;border-radius:6px;white-space:nowrap;transition:color .2s,background .2s}
+  .tab:hover{color:var(--ink);background:var(--sunken)}
+  .tab.on{color:var(--ink);background:var(--sunken)}
+  .tw{font:400 10.5px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;padding:4px 6px;border-radius:4px;border:1px solid var(--line2);color:var(--muted)}
+  .tw.refuse{color:var(--bad);border-color:var(--bad-line)} .tw.ship,.tw.done{color:var(--good);border-color:var(--good-line)}
+  .livechip,.chip{display:inline-flex;align-items:center;gap:8px;font:400 11.5px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
+  .livechip b,.chip b{color:var(--ink);font-weight:400}
+  #liveText{max-width:300px;overflow:hidden;text-overflow:ellipsis}
+  .live{width:7px;height:7px;border-radius:50%;background:var(--good);flex:none;animation:pulse 2s infinite}
+  .live.off{background:var(--line2);animation:none}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--good) 55%,transparent)}70%{box-shadow:0 0 0 7px transparent}100%{box-shadow:0 0 0 0 transparent}}
+  .spacer{flex:1}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;font:500 14.5px/1 var(--font);letter-spacing:-.005em;padding:12px 17px;border-radius:7px;border:1px solid var(--line2);background:var(--btn2);color:var(--btn2-fg);cursor:pointer;text-decoration:none;white-space:nowrap;transition:background .2s,border-color .2s,transform .15s var(--ease),opacity .2s}
+  .btn:hover{border-color:var(--muted)}
   .btn:active{transform:translateY(1px)}
-  .btn.primary{background:var(--coral);color:#fff;border-color:transparent;box-shadow:0 1px 0 rgba(255,255,255,.35) inset,0 2px 6px rgba(233,91,68,.28)}
-  .btn.primary:hover{background:var(--coral2)}
-  .pillbar .btn{border-color:transparent}
-  .btn.small{padding:10px 16px;font-size:14.5px}
-  .btn:disabled{opacity:.42;cursor:not-allowed;transform:none;box-shadow:none}
+  .btn.primary{background:var(--btn);color:var(--btn-fg);border-color:var(--btn)}
+  .btn.primary:hover{opacity:.88}
+  .btn.small{padding:9px 13px;font-size:14px}
+  .btn:disabled{opacity:.38;cursor:not-allowed;transform:none}
   .btn svg{flex:none}
-  .btn:focus-visible,.help:focus-visible,input:focus-visible,.step:focus-visible,.term:focus-visible,.tab:focus-visible,.gate-tile:focus-visible{outline:2.5px solid var(--purple);outline-offset:2px}
+  /* the theme switch is a feature flag */
+  .flag{display:inline-flex;align-items:center;gap:9px;background:var(--btn2);border:1px solid var(--line2);border-radius:7px;padding:7px 10px 7px 11px;cursor:pointer;font:400 11.5px/1 var(--mono);letter-spacing:.06em;color:var(--muted)}
+  .flag:hover{border-color:var(--muted)}
+  .fsw{position:relative;width:28px;height:16px;border-radius:8px;background:var(--line2);transition:background .3s}
+  .fsw i{position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.3);transition:transform .4s var(--ease)}
+  .flag[aria-checked="true"] .fsw{background:var(--good)}
+  .flag[aria-checked="true"] .fsw i{transform:translateX(12px)}
+  .flag .fv{color:var(--ink);min-width:36px;text-align:left}
 
-  /* ---------- The answer (hero copy) ---------- */
-  .hero{text-align:center;max-width:920px;margin:0 auto;padding:64px 0 8px;scroll-margin-top:24px}
-  .eyebrow{font:600 13px/1 var(--sans);letter-spacing:.09em;text-transform:uppercase;color:var(--purple)}
-  .hero h1{font:500 clamp(36px,5.4vw,66px)/1.08 var(--serif);font-variation-settings:"SOFT" 40;color:var(--ink);letter-spacing:-.022em;margin:18px 0 20px;text-wrap:balance}
-  .hero h1 em,.big-answer em{font-style:italic;position:relative;display:inline-block;white-space:nowrap;color:var(--ink)}
-  .hero h1 em::after{content:"";position:absolute;left:-2%;right:-2%;bottom:-.04em;height:.19em;background:var(--swoosh);-webkit-mask:var(--swoosh-svg) center/100% 100% no-repeat;mask:var(--swoosh-svg) center/100% 100% no-repeat;animation:draw 1.1s .25s var(--ease) both}
-  .hero h1 em.bad{color:var(--bad)} .hero h1 em.bad::after{background:var(--bad);opacity:.55}
-  .hero h1 em.good{color:var(--good)} .hero h1 em.good::after{background:var(--good);opacity:.55}
-  @keyframes draw{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
-  .lede{color:var(--text);font-size:19px;line-height:1.6;margin:0 auto;max-width:700px;text-wrap:pretty}
-  .bet{margin:24px auto 0;max-width:720px;display:flex;gap:12px;justify-content:center;align-items:baseline;flex-wrap:wrap}
-  .bet-k{flex:none;font:700 11.5px/1 var(--sans);letter-spacing:.09em;text-transform:uppercase;color:var(--faint)}
-  .bet-v{font:italic 400 17px/1.5 var(--serif);color:var(--muted)}
-  .gate-tile{display:inline-flex;align-items:center;gap:16px;margin-top:30px;padding:10px 26px 10px 12px;border-radius:999px;background:#fff;border:1.5px solid var(--line2);text-decoration:none;color:var(--ink);box-shadow:0 10px 30px -14px rgba(34,26,77,.3);transition:border-color .4s,box-shadow .4s,transform .25s var(--ease)}
+  /* ---------- Hero: the answer ---------- */
+  .xs,.swipe{display:none}
+  .hero{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:56px;align-items:end;padding-top:76px;padding-bottom:40px;scroll-margin-top:80px}
+  .hero h1{font-size:clamp(36px,4vw,54px);line-height:1.04;letter-spacing:-.04em;margin:18px 0 20px;text-wrap:balance}
+  .hero h1 em{font-style:normal;color:var(--ink)}
+  .hero h1 em.bad,.big-answer.bad{color:var(--bad)} .hero h1 em.good,.big-answer.good{color:var(--good)}
+  .lede{font-size:18px;line-height:1.62;color:var(--text);margin:0;max-width:640px;text-wrap:pretty}
+  .hero-r{display:flex;flex-direction:column;align-items:flex-end;gap:16px}
+  .gate-tile{display:flex;align-items:center;gap:16px;padding:14px 18px 14px 14px;border-radius:10px;border:1px solid var(--line2);background:var(--surface);text-decoration:none;color:var(--ink);box-shadow:var(--shadow);transition:border-color .4s,transform .25s var(--ease)}
   .gate-tile:hover{transform:translateY(-2px)}
-  .gate-tile.refuse{border-color:var(--bad-line);animation:alarm 2.6s ease-in-out infinite}
-  .gate-tile.ship,.gate-tile.done{border-color:var(--good-line)}
-  @keyframes alarm{0%,100%{box-shadow:0 10px 30px -14px rgba(34,26,77,.3),0 0 0 0 rgba(201,52,47,0)}50%{box-shadow:0 10px 30px -14px rgba(34,26,77,.3),0 0 0 7px rgba(201,52,47,.09)}}
-  .gt-text{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:3px}
-  .gt-label{font:600 12px/1 var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
-  .gt-row{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
-  .gt-state{font:600 24px/1.1 var(--serif);letter-spacing:.01em}
-  .refuse .gt-state{color:var(--bad)} .ship .gt-state,.done .gt-state{color:var(--good)}
-  .gt-sub{color:var(--muted);font-size:15px}
-  .gt-link{font-size:14.5px;color:var(--purple);text-decoration:underline;text-underline-offset:3px;margin-left:6px;white-space:nowrap}
-  .toggle{width:78px;height:42px;color:var(--faint);flex:none}
+  .gate-tile.refuse{border-color:var(--bad-line)} .gate-tile.ship,.gate-tile.done{border-color:var(--good-line)}
+  .toggle{width:58px;height:31px;flex:none}
+  .toggle .trk{fill:var(--sunken);stroke:var(--line2);stroke-width:2.5}
+  #knobFill{fill:var(--line2);transition:fill .4s}
+  .gate-tile.refuse #knobFill{fill:var(--bad)} .gate-tile.ship #knobFill,.gate-tile.done #knobFill{fill:var(--good)}
   .knob{transition:transform .7s var(--ease)}
-  .knob circle{transition:fill .4s}
   .on .knob{transform:translateX(56px)}
+  .gt-text{display:flex;flex-direction:column;gap:5px;min-width:0}
+  .gt-row{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+  .gt-state{font:400 13px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--ink)}
+  .refuse .gt-state{color:var(--bad)} .ship .gt-state,.done .gt-state{color:var(--good)}
+  .gt-sub{color:var(--muted);font-size:14px}
+  .gt-link{font:500 14px var(--font);color:var(--ink);margin-left:8px;white-space:nowrap}
+  .bet{max-width:440px;text-align:right}
+  .bet-k{display:block;margin-bottom:6px}
+  .bet-v{font-size:14.5px;color:var(--muted);line-height:1.55}
 
-  /* Built-on row */
-  .builton{display:flex;justify-content:center;align-items:center;gap:clamp(20px,4vw,46px);flex-wrap:wrap;padding:46px 0 60px;margin-top:34px;border-bottom:1px solid var(--line)}
-  .builton .lbl{font:600 12.5px/1 var(--sans);letter-spacing:.09em;text-transform:uppercase;color:var(--faint)}
-  .mark{display:inline-flex;align-items:center;gap:9px;font:700 22px/1 var(--sans);letter-spacing:-.025em;color:var(--ink);opacity:.82}
-  .mark svg{width:24px;height:24px}
+  /* ---------- The live map ---------- */
+  .frame{padding:14px;border-radius:16px;background:var(--frame);scroll-margin-top:80px}
+  .map{position:relative;border-radius:9px;background:var(--panel);overflow:hidden;
+    background-image:repeating-linear-gradient(30deg,var(--grid) 0 1px,transparent 1px 26px),repeating-linear-gradient(150deg,var(--grid) 0 1px,transparent 1px 26px)}
+  .map-scroll{overflow-x:auto;scrollbar-width:none}
+  .map-scroll::-webkit-scrollbar{display:none}
+  #iso{display:block;width:100%;height:auto;min-height:420px}
+  #iso polygon{transition:fill .5s,stroke .5s}
+  #iso .f-t,#iso .f-l,#iso .f-r{stroke-width:.8;stroke-linejoin:round}
+  #iso .chip .f-t{fill:var(--tile);stroke:var(--edge)} #iso .chip .f-l{fill:var(--tile-l);stroke:var(--edge)} #iso .chip .f-r{fill:var(--tile-r);stroke:var(--edge)}
+  #iso .chip.fast .f-t{fill:var(--fast);stroke:var(--fast-edge)} #iso .chip.fast .f-l{fill:var(--fast-l);stroke:var(--fast-edge)} #iso .chip.fast .f-r{fill:var(--fast-r);stroke:var(--fast-edge)}
+  #iso .chip.slow .f-t{fill:var(--slow);stroke:var(--slow-edge)} #iso .chip.slow .f-l{fill:var(--slow-l);stroke:var(--slow-edge)} #iso .chip.slow .f-r{fill:var(--slow-r);stroke:var(--slow-edge)}
+  #iso .chip.fail .f-t{fill:var(--fail);stroke:var(--fail-edge)} #iso .chip.fail .f-l{fill:var(--fail-l);stroke:var(--fail-edge)} #iso .chip.fail .f-r{fill:var(--fail-r);stroke:var(--fail-edge)}
+  #iso .chip .inner{fill:none;stroke:var(--edge);stroke-width:.6;opacity:.45}
+  #iso .chip.fast .inner{stroke:var(--fast-edge);opacity:.8} #iso .chip.slow .inner{stroke:var(--slow-edge);opacity:.8} #iso .chip.fail .inner{stroke:var(--fail-edge);opacity:.8}
+  #iso .chip{transition:transform .5s var(--ease)}
+  #iso .chip.pop{animation:pop .6s var(--ease)}
+  @keyframes pop{30%{transform:translateY(-5px)}}
+  #iso .slab .f-t{fill:var(--slab);stroke:var(--slab-edge)} #iso .slab .f-l{fill:var(--slab-l);stroke:var(--slab-edge)} #iso .slab .f-r{fill:var(--slab-r);stroke:var(--slab-edge)}
+  #iso .cube .f-t{fill:var(--cube);stroke:var(--edge)} #iso .cube .f-l{fill:var(--cube-l);stroke:var(--edge)} #iso .cube .f-r{fill:var(--cube-r);stroke:var(--edge)}
+  #iso .block .f-t{fill:var(--tile);stroke:var(--edge)} #iso .block .f-l{fill:var(--tile-l);stroke:var(--edge)} #iso .block .f-r{fill:var(--tile-r);stroke:var(--edge)}
+  #iso .block.pulse .f-t{fill:var(--line2)}
+  #iso .dash{fill:none;stroke:var(--dash);stroke-width:1;stroke-dasharray:3 4}
+  #iso .pk{fill:var(--packet)}
+  #iso .pk.ev{opacity:.7}
+  #iso text{font:400 10.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;fill:var(--muted)}
+  #iso text.k{fill:var(--ink)}
+  #iso text.s-bad{fill:var(--bad)} #iso text.s-good{fill:var(--good)}
+  #iso .sw-c{fill:var(--control)} #iso .sw-v{fill:var(--v2)}
+  #iso .bar{transition:transform .9s var(--ease)}
+  #iso .bar-base{stroke:var(--bad);stroke-width:6;stroke-linecap:round}
+  #iso .bar-stripe{stroke:var(--surface);stroke-width:4;stroke-dasharray:7 7}
+  #iso .gate.ship .bar-base,#iso .gate.done.shipped .bar-base{stroke:var(--good)}
+  #iso .gate.wait .bar-base{stroke:var(--muted)}
+  #iso .gate.ship .bar,#iso .gate.done.shipped .bar{transform:rotate(68deg)}
+  #iso .lamp{fill:var(--line2)} #iso .gate.refuse .lamp{fill:var(--bad)} #iso .gate.ship .lamp,#iso .gate.done .lamp{fill:var(--good)}
+  .map-stats{position:absolute;left:34px;top:30px;width:252px;pointer-events:none}
+  .ms-big{font:300 60px/1 var(--font);letter-spacing:-.045em;color:var(--ink);margin:12px 0 16px;font-variant-numeric:tabular-nums}
+  .ms-row{display:flex;justify-content:space-between;gap:12px;border-top:1px solid var(--line2);padding:10px 0;font:400 11.5px/1.2 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+  .ms-row b{font-weight:400;color:var(--ink)}
+  .ms-row .sw{margin-right:6px}
+  .ms-state{display:flex;align-items:center;gap:8px;margin-top:6px;font:400 11.5px/1.3 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+  .ms-state i{width:7px;height:7px;border-radius:50%;background:var(--line2);flex:none}
+  .ms-state.refuse{color:var(--bad)} .ms-state.refuse i{background:var(--bad)}
+  .ms-state.ship,.ms-state.done{color:var(--good)} .ms-state.ship i,.ms-state.done i{background:var(--good)}
+  .map-legend{position:absolute;right:26px;bottom:20px;display:flex;gap:20px;font:400 11px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);pointer-events:none}
+  .map-legend span{display:inline-flex;align-items:center;gap:8px}
+  .map-legend svg{width:18px;height:10px}
 
-  /* ---------- Purple band + paper card (how it works) ---------- */
-  .howband{position:relative;margin-top:72px;padding:clamp(60px,8vw,112px) 20px;background:linear-gradient(140deg,#7C2EB6 0%,#6A2BB0 45%,#55228F 100%);overflow:hidden}
-  .howband::before{content:"";position:absolute;inset:0;background:var(--grain);opacity:.3;mix-blend-mode:multiply;pointer-events:none}
-  .howband.has-art{background:#6A2BB0 url(art/how-bg.jpg) center/cover no-repeat}
-  .howband.has-art::before{display:none}
-  .paper{position:relative;max-width:880px;margin:0 auto;background:linear-gradient(180deg,#C9E6FB 0%,#DCEEFC 13%,#E3F1FD 100%);border-radius:3px;padding:clamp(30px,5vw,62px) clamp(20px,6vw,78px) clamp(26px,4vw,48px);transform:rotate(-1deg);box-shadow:0 34px 60px -24px rgba(26,6,58,.6),0 14px 26px -14px rgba(26,6,58,.4);scroll-margin-top:40px}
-  .paper h2{font:500 clamp(28px,3.6vw,44px)/1.15 var(--serif);font-variation-settings:"SOFT" 40;color:var(--ink);text-align:center;margin:0 0 30px;letter-spacing:-.015em}
-  .flow{display:grid;gap:4px}
-  .step{display:grid;grid-template-columns:38px 1fr auto;gap:18px;align-items:center;padding:14px 14px;border-radius:14px;text-decoration:none;color:var(--text);transition:background .2s}
-  .step:hover{background:rgba(255,255,255,.6)}
-  .dot,.badge{width:34px;height:34px;border-radius:50%;background:var(--dot-bg);color:var(--dot);display:grid;place-items:center;font:600 15px/1 var(--sans);flex:none}
-  .st{font-size:18.5px;color:var(--ink);font-weight:500;line-height:1.35}
-  .sd{font-size:14.5px;color:var(--muted);margin-top:1px}
-  .sv{font:600 30px/1 var(--serif);color:var(--ink);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  /* ---------- How it works: stats row ---------- */
+  .flow{display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid var(--line);margin-top:48px}
+  .step{display:flex;flex-direction:column;gap:8px;padding:30px 28px 32px;border-left:1px solid var(--line);text-decoration:none;color:inherit;transition:background .25s}
+  .step:first-child{border-left:0}
+  .step:hover{background-color:var(--sunken)}
+  .step > .lbl{min-height:2.7em}
+  .sv{font:400 clamp(34px,3.4vw,46px)/1.04 var(--font);letter-spacing:-.04em;color:var(--ink);font-variant-numeric:tabular-nums}
+  .sd{font-size:14.5px;color:var(--muted)}
   .step.refuse .sv{color:var(--bad)} .step.ship .sv,.step.done .sv{color:var(--good)}
-  .paper-foot{margin:22px 14px 0;padding-top:18px;border-top:1px dashed #B9D6EE;color:var(--muted);font-size:15px;text-align:center}
+  .builton{display:flex;align-items:center;justify-content:space-between;gap:24px 36px;flex-wrap:wrap;padding-top:36px;padding-bottom:4px}
+  .builton .bl{font-size:15px;color:var(--muted)}
+  .mark{display:inline-flex;align-items:center;gap:8px;font:500 19px/1 var(--font);letter-spacing:-.02em;color:var(--muted)}
+  .mark svg{width:20px;height:20px}
 
   /* ---------- Sections ---------- */
-  .sec{padding-top:84px;scroll-margin-top:12px}
-  .sec-head{display:flex;align-items:center;gap:28px;margin-bottom:26px}
-  .sec-head .grow{flex:1;min-width:0}
-  .kick{display:inline-flex;align-items:center;gap:10px;font:600 13px/1 var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--purple)}
-  .kick .badge{width:28px;height:28px;font-size:13.5px}
-  .sec-head h2{font:500 clamp(30px,3.4vw,44px)/1.12 var(--serif);font-variation-settings:"SOFT" 40;color:var(--ink);margin:14px 0 0;letter-spacing:-.018em;text-wrap:balance}
-  .sec-head p{margin:12px 0 0;color:var(--text);font-size:17.5px;max-width:660px;text-wrap:pretty}
-  .help{margin-top:16px;height:34px;padding:0 15px;border-radius:999px;border:1px solid var(--line2);background:#fff;color:var(--muted);font:600 13.5px var(--sans);cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:color .2s,border-color .2s}
-  .help:hover{color:var(--purple);border-color:var(--purple)}
-  .spot{flex:none;width:clamp(190px,25vw,330px);height:auto;mix-blend-mode:multiply;align-self:center}
-  .card{background:var(--paper);border:1px solid var(--line);border-radius:var(--r);padding:26px 28px;position:relative;box-shadow:0 1px 2px rgba(34,26,77,.04),0 18px 40px -30px rgba(34,26,77,.28);scroll-margin-top:24px}
-  .legend{display:flex;gap:18px;flex-wrap:wrap;color:var(--muted);font-size:14px}
-  .sw{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:7px;vertical-align:-1px}
-  .term{border-bottom:1.5px dotted var(--faint);cursor:help;position:relative}
-  .term:hover::after,.term:focus::after{content:attr(data-tip);position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%);width:280px;padding:11px 13px;border-radius:12px;background:var(--ink);color:#fff;font:400 13px/1.5 var(--sans);z-index:20;white-space:normal;box-shadow:0 14px 34px -10px rgba(34,26,77,.5);text-transform:none;letter-spacing:0}
+  .sec{padding-top:120px;scroll-margin-top:40px}
+  .sec-head{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:56px;align-items:end;margin-bottom:34px}
+  .sec-head h2{font-size:clamp(30px,3.3vw,44px);line-height:1.08;letter-spacing:-.035em;margin-top:16px;text-wrap:balance}
+  .sec-head p{margin:0;color:var(--text);font-size:16px;line-height:1.65;max-width:520px;text-wrap:pretty}
+  .help{display:inline-flex;align-items:center;gap:6px;margin-top:14px;padding:0;border:0;background:none;color:var(--ink);font:500 14.5px var(--font);cursor:pointer}
+  .help:hover{opacity:.7}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:26px 28px;position:relative;scroll-margin-top:84px}
+  .legend{display:flex;gap:18px;flex-wrap:wrap;color:var(--muted);font:400 11.5px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase}
+  .sw{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:7px;vertical-align:0}
+  .term{border-bottom:1px dashed var(--muted);cursor:help;position:relative}
+  .term:hover::after,.term:focus::after{content:attr(data-tip);position:absolute;left:0;bottom:calc(100% + 8px);width:290px;padding:11px 13px;border-radius:8px;background:var(--ink);color:var(--bg);font:400 13px/1.5 var(--font);z-index:20;white-space:normal;box-shadow:var(--shadow);text-transform:none;letter-spacing:0}
 
-  /* 1 · River */
-  .river{height:184px;position:relative;border-radius:16px;background:var(--wash);overflow:hidden;margin-top:14px}
-  .lane{position:absolute;left:176px;right:200px;height:0;border-top:1.5px dashed #CFCBE3}
-  .endpoint{position:absolute;top:14px;bottom:14px;width:160px;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;text-align:center;padding:8px;z-index:2;background:#fff;box-shadow:0 1px 2px rgba(34,26,77,.06),0 8px 22px -14px rgba(34,26,77,.3)}
-  .endpoint.src{left:14px}
-  .endpoint.dst{right:14px;width:176px;box-shadow:inset 0 0 0 1.5px #D9C9F6,0 8px 22px -14px rgba(122,51,214,.4)}
-  .endpoint .k{font:700 11px/1 var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--faint)}
-  .endpoint .n{font:600 32px/1 var(--serif);color:var(--ink)}
-  .endpoint .l{font-size:12.5px;color:var(--muted)}
-  .endpoint.bump .n{animation:bump .4s var(--ease)}
-  @keyframes bump{40%{transform:scale(1.12);color:var(--purple)}}
-  .mid-label{position:absolute;left:176px;right:200px;top:12px;text-align:center;font-size:12.5px;color:var(--muted)}
-  .pill{--c:var(--control);position:absolute;left:180px;height:24px;border-radius:12px;display:flex;align-items:center;gap:7px;padding:0 11px 0 9px;font:600 12px/1 var(--sans);white-space:nowrap;color:var(--ink);background:#fff;box-shadow:inset 0 0 0 1.5px var(--c),0 2px 6px rgba(34,26,77,.08);animation:flow 5.5s cubic-bezier(.4,.1,.35,1) forwards;opacity:0;z-index:1}
-  .pill::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--c)}
-  .pill.v2{--c:var(--v2)} .pill.err{--c:var(--bad);color:var(--bad)}
-  @keyframes flow{0%{transform:translateX(0);opacity:0}10%{opacity:1}88%{opacity:1}100%{transform:translateX(var(--to));opacity:0}}
-  .facts{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:14px}
-  .fact{padding:14px 16px;border-radius:14px;background:var(--wash)}
-  .fact .k{font-size:13px;color:var(--muted)}
-  .fact .v{font-weight:600;color:var(--ink);margin-top:2px}
-  .fact.zero{background:var(--dot-bg)}
-  .fact.zero .v{font:600 26px/1.1 var(--serif);color:var(--dot)}
+  /* 1 · Live log */
+  .s1grid{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:22px;padding:22px}
+  .termbox{border:1px solid var(--line);border-radius:8px;background:var(--sunken);overflow:hidden;min-width:0}
+  .termbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 14px;border-bottom:1px solid var(--line)}
+  .tdots{display:flex;gap:6px} .tdots i{width:8px;height:8px;border-radius:50%;background:var(--line2)}
+  .log{list-style:none;margin:0;padding:10px 6px 12px;min-height:300px;font:400 12.5px/1 var(--mono);font-variant-numeric:tabular-nums}
+  .log li{display:grid;grid-template-columns:72px 96px minmax(0,1fr) 84px 108px;gap:10px;align-items:center;padding:9px 10px;border-radius:5px;color:var(--text);animation:row .5s var(--ease) both;white-space:nowrap}
+  .log li > span{overflow:hidden;text-overflow:ellipsis}
+  .log li:last-child{background:var(--surface)}
+  .log .t{color:var(--faint)} .log .m{color:var(--muted)} .log .val{text-align:right;color:var(--ink)} .log .to{color:var(--faint);text-align:right}
+  .log li.slow .val{color:var(--warn)} .log li.fail .val{color:var(--bad)} .log li.fast .val{color:var(--good)}
+  .log .empty-row{display:block;color:var(--muted);padding:18px 10px;font-family:var(--font);font-size:14px;white-space:normal}
+  @keyframes row{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .counters{display:flex;flex-direction:column;gap:12px}
+  .counter{flex:1;border:1px solid var(--line);border-radius:8px;padding:18px;display:flex;flex-direction:column;gap:8px;justify-content:center}
+  .counter .n{font:400 40px/1 var(--font);letter-spacing:-.04em;color:var(--ink);font-variant-numeric:tabular-nums}
+  .counter .cap{font-size:13.5px;color:var(--muted)}
+  .counter.bump .n{animation:bump .45s var(--ease)}
+  @keyframes bump{40%{transform:translateY(-3px);color:var(--v2)}}
+  .mid-label{font-size:13px;color:var(--muted)}
+  .facts{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line)}
+  .fact{padding:18px 22px;border-left:1px solid var(--line)}
+  .fact:first-child{border-left:0}
+  .fact .k{display:block;margin-bottom:8px}
+  .fact .v{color:var(--ink);font-size:15px}
+  .fact.zero .v{font:400 26px/1.1 var(--font);letter-spacing:-.03em}
 
   /* 2 · Compare */
-  .compare{display:grid;grid-template-columns:1fr 1.08fr;gap:32px;align-items:start}
+  .compare{display:grid;grid-template-columns:1fr 1.08fr;gap:36px;align-items:start}
   table.cmp{width:100%;border-collapse:collapse}
-  .cmp th{font-weight:600;font-size:13px;color:var(--muted);text-align:right;padding:0 0 10px 10px;vertical-align:bottom;white-space:nowrap}
+  .cmp th{font:400 11px/1.2 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);text-align:right;padding:0 0 12px 10px;vertical-align:bottom;white-space:nowrap}
   .cmp th:first-child{text-align:left;padding-left:0}
-  .cmp td{padding:12px 0 12px 10px;border-top:1px solid var(--line);text-align:right;font:500 14px "JetBrains Mono",ui-monospace,monospace;color:var(--ink);vertical-align:top;font-variant-numeric:tabular-nums}
-  .cmp td:first-child{text-align:left;font:500 15px var(--sans);padding-left:0}
-  .cmp .hint{display:block;color:var(--faint);font:400 12.5px var(--sans);margin-top:2px}
-  .diff{display:inline-flex;align-items:center;gap:5px;font:600 12.5px var(--sans);padding:4px 9px;border-radius:999px;white-space:nowrap}
-  .diff.bad{background:#FDE5E0;color:#A92A25} .diff.good{background:#DDF2E5;color:#17703F} .diff.same{background:var(--wash);color:var(--muted)}
+  .cmp td{padding:13px 0 13px 10px;border-top:1px solid var(--line);text-align:right;font:400 14px var(--mono);color:var(--ink);vertical-align:top;font-variant-numeric:tabular-nums}
+  .cmp td:first-child{text-align:left;font:400 15px var(--font);padding-left:0}
+  .cmp .hint{display:block;color:var(--muted);font:400 12.5px var(--font);margin-top:2px}
+  .diff{display:inline-flex;align-items:center;gap:5px;font:400 11.5px var(--mono);letter-spacing:.02em;padding:4px 7px;border-radius:4px;white-space:nowrap;border:1px solid transparent}
+  .diff.bad{background:var(--bad-bg);color:var(--bad);border-color:var(--bad-line)} .diff.good{background:var(--good-bg);color:var(--good);border-color:var(--good-line)} .diff.same{background:var(--sunken);color:var(--muted)}
   .note{color:var(--muted);font-size:13px;margin-top:12px}
   .chart{position:relative}
   .chart svg{display:block;width:100%;height:auto;overflow:visible}
-  .chart svg text{fill:var(--muted);font:12px var(--sans)}
-  .chart svg text.lab{fill:var(--ink);font-weight:600}
-  .hbar{position:absolute;top:0;bottom:0;background:rgba(34,26,77,.06);border-radius:4px;pointer-events:none;opacity:0}
-  .tip{position:absolute;pointer-events:none;background:#fff;border:1px solid var(--line2);border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.55;color:var(--ink);white-space:nowrap;opacity:0;transform:translate(-50%,calc(-100% - 12px));transition:opacity .12s;z-index:5;box-shadow:0 14px 34px -12px rgba(34,26,77,.35)}
+  .chart svg text{fill:var(--muted);font:400 11px var(--mono)}
+  .chart svg text.lab{fill:var(--ink)}
+  .hbar{position:absolute;top:0;bottom:0;background:color-mix(in srgb,var(--ink) 6%,transparent);border-radius:3px;pointer-events:none;opacity:0}
+  .tip{position:absolute;pointer-events:none;background:var(--surface);border:1px solid var(--line2);border-radius:8px;padding:10px 12px;font-size:13px;line-height:1.55;color:var(--ink);white-space:nowrap;opacity:0;transform:translate(-50%,calc(-100% - 12px));transition:opacity .12s;z-index:5;box-shadow:var(--shadow)}
   .tip.on{opacity:1}
 
   /* 3 · Verdict */
-  .verdict-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-  .mcard{border:1px solid var(--line);border-radius:var(--r);padding:20px 22px;background:#fff;box-shadow:0 18px 40px -32px rgba(34,26,77,.3)}
-  .mcard.bad{border-color:var(--bad-line);background:var(--bad-bg)}
-  .mcard.good{border-color:var(--good-line);background:var(--good-bg)}
-  .mrole{font:700 11.5px/1 var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--faint)}
-  .mrole.goal{color:var(--purple)}
-  .mtop{display:flex;justify-content:space-between;gap:12px;align-items:baseline;margin-top:8px}
-  .mname{font:500 21px/1.2 var(--serif);color:var(--ink)}
-  .mres{font:600 24px/1.1 var(--serif);text-align:right;white-space:nowrap;color:var(--ink)}
+  .verdict-grid{display:grid;grid-template-columns:1fr 1fr;gap:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--surface)}
+  .mcard{padding:22px 24px;border-top:1px solid var(--line);border-left:1px solid var(--line)}
+  .mcard:nth-child(-n+2){border-top:0} .mcard:nth-child(odd){border-left:0}
+  .mcard.bad{background:var(--bad-bg)} .mcard.good{background:var(--good-bg)}
+  .mrole{font:400 11px/1.2 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+  .mrole.goal{color:var(--ink)}
+  .mtop{display:flex;justify-content:space-between;gap:12px;align-items:baseline;margin-top:10px}
+  .mname{font:400 21px/1.2 var(--font);letter-spacing:-.02em;color:var(--ink)}
+  .mres{font:400 21px/1.2 var(--font);letter-spacing:-.02em;text-align:right;white-space:nowrap;color:var(--ink)}
   .mres.bad{color:var(--bad)} .mres.good{color:var(--good)}
   .mwhy{color:var(--muted);font-size:14px;margin-top:4px}
   .range{position:relative;height:26px;margin:16px 0 2px}
-  .range .zone{position:absolute;top:8px;height:10px;width:50%;border-radius:5px}
-  .range .zone.w{left:0;background:linear-gradient(90deg,rgba(201,52,47,.14),rgba(201,52,47,0))}
-  .range .zone.b{right:0;background:linear-gradient(270deg,rgba(30,132,82,.14),rgba(30,132,82,0))}
-  .range .track{position:absolute;left:0;right:0;top:12px;height:2px;background:var(--line2);border-radius:2px}
-  .range .zero{position:absolute;left:50%;top:2px;bottom:2px;width:2px;margin-left:-1px;background:var(--faint);border-radius:1px}
-  .range .band{position:absolute;top:7px;height:12px;border-radius:6px;background:var(--faint);opacity:.6}
-  .range .band.bad{background:var(--bad);opacity:.8} .range .band.good{background:var(--good);opacity:.8}
-  .range .pt{position:absolute;top:3px;width:4px;height:20px;margin-left:-2px;border-radius:2px;background:var(--ink);box-shadow:0 0 0 2px #fff}
-  .range-labels{display:flex;justify-content:space-between;font-size:12px;color:var(--faint)}
+  .range .zone{position:absolute;top:8px;height:10px;width:50%;border-radius:2px}
+  .range .zone.w{left:0;background:linear-gradient(90deg,color-mix(in srgb,var(--bad) 14%,transparent),transparent)}
+  .range .zone.b{right:0;background:linear-gradient(270deg,color-mix(in srgb,var(--good) 14%,transparent),transparent)}
+  .range .track{position:absolute;left:0;right:0;top:12px;height:2px;background:var(--line2)}
+  .range .zero{position:absolute;left:50%;top:2px;bottom:2px;width:1px;background:var(--muted)}
+  .range .band{position:absolute;top:8px;height:10px;border-radius:2px;background:var(--line2)}
+  .range .band.bad{background:var(--bad);opacity:.85} .range .band.good{background:var(--good);opacity:.85}
+  .range .pt{position:absolute;top:3px;width:3px;height:20px;margin-left:-1.5px;border-radius:1px;background:var(--ink);box-shadow:0 0 0 2px var(--surface)}
+  .range-labels{display:flex;justify-content:space-between;font:400 10.5px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
   .range-txt{font-size:13.5px;color:var(--text);margin-top:8px}
-  .empty{color:var(--muted);padding:20px;border:1.5px dashed var(--line2);border-radius:16px;grid-column:1/-1;background:#fff}
+  .empty{color:var(--muted);padding:22px;grid-column:1/-1}
 
   /* 4 · Gate */
-  .gate{display:grid;grid-template-columns:1.3fr 1fr;gap:34px;transition:border-color .4s,background .4s;padding:30px 32px}
-  .gate.refuse{border-color:var(--bad-line);background:linear-gradient(180deg,var(--bad-bg),#fff 42%)}
-  .gate.ship{border-color:var(--good-line);background:linear-gradient(180deg,var(--good-bg),#fff 42%)}
-  .big-answer{font:500 clamp(30px,3.4vw,42px)/1.08 var(--serif);font-variation-settings:"SOFT" 40;letter-spacing:-.02em;margin:0 0 10px;color:var(--ink)}
-  .big-answer.bad{color:var(--bad)} .big-answer.good{color:var(--good)}
+  .gate{display:grid;grid-template-columns:1.3fr 1fr;gap:36px;padding:30px 32px;transition:border-color .4s,background .4s}
+  .gate.refuse{border-color:var(--bad-line)} .gate.ship{border-color:var(--good-line)}
+  .big-answer{font:400 clamp(30px,3.2vw,42px)/1.08 var(--font);letter-spacing:-.035em;margin:0 0 10px;color:var(--ink)}
   .why-rules{color:var(--text);margin:0;max-width:620px}
-  .why-rules b{color:var(--ink)}
-  .rules{list-style:none;margin:18px 0 0;padding:0;display:grid;gap:8px}
-  .rules li{display:grid;grid-template-columns:28px 1fr;gap:12px;align-items:start;padding:12px 15px;border-radius:14px;border:1px solid transparent;background:var(--wash)}
-  .rules li.fail{border-color:var(--bad-line);background:var(--bad-bg)}
-  .ic{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font:700 13px/1 var(--sans)}
-  .ic.pass{background:#DDF2E5;color:var(--good)} .ic.fail{background:#FDE0DA;color:var(--bad)} .ic.wait{background:#E7E5F1;color:var(--muted)}
-  .rt{font-weight:600;color:var(--ink)}
-  .rd{color:var(--muted);font-size:13.5px;margin-top:1px}
-  .fh{display:flex;gap:10px;align-items:center;margin:14px 0 0;padding:11px 15px;border-radius:14px;border:1.5px dashed var(--line2);color:var(--text);font-size:14px}
-  .fh b{color:var(--ink)} .fh .ic{flex:none;width:22px;height:22px;font-size:12px}
-  .decide{align-self:start;display:flex;flex-direction:column;gap:11px;padding:26px 24px 22px;border-radius:4px;background:linear-gradient(180deg,#C9E6FB 0%,#DCEEFC 16%,#E6F2FD 100%);box-shadow:0 26px 44px -26px rgba(34,26,77,.5),0 8px 16px -10px rgba(34,26,77,.25);transform:rotate(.6deg)}
-  .decide h3{margin:0;font:500 25px/1.15 var(--serif);font-variation-settings:"SOFT" 40;color:var(--ink)}
+  .why-rules b{color:var(--ink);font-weight:500}
+  .rules{list-style:none;margin:20px 0 0;padding:0;border-top:1px solid var(--line)}
+  .rules li{display:grid;grid-template-columns:64px 1fr;gap:14px;align-items:start;padding:14px 0;border-bottom:1px solid var(--line)}
+  .rules li.fail{background:linear-gradient(90deg,var(--bad-bg),transparent)}
+  .ic{display:inline-flex;align-items:center;justify-content:center;height:22px;border-radius:4px;font:400 10.5px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;border:1px solid var(--line2);color:var(--muted)}
+  .ic.pass{color:var(--good);border-color:var(--good-line)} .ic.fail{color:var(--bad);border-color:var(--bad-line)}
+  .ic.pass::before{content:"Pass"} .ic.fail::before{content:"Fail"} .ic.wait::before{content:"Wait"}
+  .rules .ic{font-size:0} .rules .ic::before{font-size:10.5px}
+  .rt{color:var(--ink);font-weight:500}
+  .rd{color:var(--muted);font-size:14px;margin-top:2px}
+  .fh{display:flex;gap:10px;align-items:center;margin:16px 0 0;padding:12px 14px;border-radius:8px;border:1px dashed var(--line2);color:var(--text);font-size:14px}
+  .fh b{color:var(--ink);font-weight:500} .fh .ic{flex:none;width:22px;font-size:0} .fh .ic::before{display:none}
+  .fh .ic.fail::after{content:"✕";font-size:11px} .fh .ic.pass::after{content:"✓";font-size:11px}
+  .decide{align-self:start;display:flex;flex-direction:column;gap:11px;padding:24px;border-radius:10px;border:1px solid var(--line);background:var(--sunken)}
+  .decide.closed input,.decide.closed .btn,.decide.closed .msg{display:none}
+  .decide h3{font:400 22px/1.15 var(--font);letter-spacing:-.025em}
   .decide .small-print{color:var(--text);font-size:14px;margin:0}
-  .decide .small-print b{color:var(--ink)}
-  input{font:15px var(--sans);padding:13px 15px;border-radius:12px;border:1px solid #C5DDF0;background:#fff;color:var(--ink)}
+  .decide .small-print b{color:var(--ink);font-weight:500}
+  input{font:15px var(--font);padding:12px 14px;border-radius:7px;border:1px solid var(--line2);background:var(--surface);color:var(--ink)}
   input::placeholder{color:var(--faint)}
   .msg{font-size:14px;min-height:20px;color:var(--text)}
-  .msg .ok{color:var(--good);font-weight:600} .msg .no{color:var(--bad);font-weight:600}
-  .history{list-style:none;margin:4px 0 0;padding:12px 0 0;border-top:1px dashed #B9D6EE;display:grid;gap:6px}
+  .msg .ok{color:var(--good);font-weight:500} .msg .no{color:var(--bad);font-weight:500}
+  .history{list-style:none;margin:4px 0 0;padding:12px 0 0;border-top:1px solid var(--line2);display:grid;gap:7px}
   .history li{font-size:13px;color:var(--text)}
-  .history .h-k{font:700 11px/1.4 var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--faint)}
+  .history .h-k{font:400 11px/1.4 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
   .shake{animation:shake .5s}
-  @keyframes shake{15%,55%{transform:translateX(-7px)}35%,75%{transform:translateX(7px)}}
+  @keyframes shake{15%,55%{transform:translateX(-6px)}35%,75%{transform:translateX(6px)}}
 
   /* Footer */
-  .night{position:relative;margin-top:96px;background:linear-gradient(180deg,var(--page),#ECEBF8);overflow:hidden}
-  .night.has-art{background:#767BD2 url(art/footer.jpg) center 58%/cover no-repeat;height:clamp(380px,42vw,760px)}
-  .foot{color:var(--muted);font-size:13.5px;padding-top:30px;padding-bottom:34px;display:flex;gap:18px;flex-wrap:wrap;align-items:center}
-  .foot .brand{font-size:20px;margin-right:auto}
-  .foot .logo{width:26px;height:26px}
-  .night.has-art .foot{color:rgba(255,255,255,.94);justify-content:center;text-align:center;max-width:980px;margin-top:34px;padding:18px 26px 20px;border-radius:22px;background:rgba(52,46,140,.28);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
-  .night.has-art .foot .brand{color:#fff;margin-right:0;width:100%;justify-content:center}
+  .foot{margin-top:120px;border-top:1px solid var(--line);padding-top:26px;padding-bottom:44px;display:flex;gap:16px 28px;flex-wrap:wrap;align-items:center;color:var(--muted);font:400 11.5px/1.5 var(--mono);letter-spacing:.06em;text-transform:uppercase}
+  .foot .brand{font-size:16px;text-transform:none;letter-spacing:-.02em;margin-right:auto}
 
   /* Entry motion */
-  .rise{animation:rise .7s var(--ease) both}
-  @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
-  .paper.rise{animation-name:rise-tilt}
-  @keyframes rise-tilt{from{opacity:0;transform:translateY(22px) rotate(-2.4deg)}to{opacity:1;transform:rotate(-1deg)}}
+  .rise{animation:rise .8s var(--ease) both}
+  @keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 
   /* Toast */
-  .toast{position:fixed;left:50%;top:18px;transform:translate(-50%,-170%);z-index:90;padding:15px 18px;border-radius:16px;background:#fff;border:1px solid var(--line2);box-shadow:0 24px 60px -18px rgba(34,26,77,.45);display:flex;gap:12px;align-items:flex-start;width:min(620px,calc(100vw - 32px));transition:transform .5s var(--ease)}
-  .toast.on{transform:translate(-50%,0)}
-  .toast.bad{border-color:var(--bad-line);box-shadow:inset 4px 0 0 var(--bad),0 24px 60px -18px rgba(34,26,77,.45)} .toast.good{border-color:var(--good-line);box-shadow:inset 4px 0 0 var(--good),0 24px 60px -18px rgba(34,26,77,.45)}
-  .toast b{display:block;font:600 18px/1.25 var(--serif);color:var(--ink)}
+  .toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,170%);z-index:90;padding:14px 18px;border-radius:10px;background:var(--surface);border:1px solid var(--line2);box-shadow:var(--shadow);display:flex;gap:12px;align-items:flex-start;width:min(600px,calc(100vw - 32px));transition:transform .5s var(--ease)}
+  .toast{visibility:hidden;transition:transform .5s var(--ease),visibility 0s .5s}
+  .toast.on{transform:translate(-50%,0);visibility:visible;transition:transform .5s var(--ease)}
+  .toast.bad{border-color:var(--bad-line)} .toast.good{border-color:var(--good-line)}
+  .toast .ic{flex:none;width:44px;font-size:0} .toast .ic::before{font-size:10.5px}
+  .toast b{display:block;font:500 15.5px/1.3 var(--font);color:var(--ink)}
   .toast span{color:var(--text);font-size:14px}
 
   /* Tour */
   .tour{position:fixed;inset:0;z-index:80;display:none}
   .tour.on{display:block}
   .tour-catch{position:absolute;inset:0}
-  .tour-hole{position:fixed;border-radius:20px;box-shadow:0 0 0 3px var(--coral),0 0 0 200vmax rgba(34,26,77,.62);pointer-events:none}
-  .tour-hole.center{box-shadow:0 0 0 200vmax rgba(34,26,77,.66)}
+  .tour-hole{position:fixed;border-radius:12px;box-shadow:0 0 0 2px var(--ink),0 0 0 200vmax color-mix(in srgb,#08090A 58%,transparent);pointer-events:none}
+  .tour-hole.center{box-shadow:0 0 0 200vmax color-mix(in srgb,#08090A 62%,transparent)}
   .tour.anim .tour-hole{transition:top .55s var(--ease),left .55s var(--ease),width .55s var(--ease),height .55s var(--ease)}
-  .tour-pop{position:fixed;width:430px;max-width:calc(100vw - 32px);background:#fff;border-radius:20px;padding:22px 24px 16px;box-shadow:0 30px 80px -20px rgba(20,10,50,.6)}
+  .tour-pop{position:fixed;width:420px;max-width:calc(100vw - 32px);background:var(--surface);border:1px solid var(--line2);border-radius:12px;padding:20px 22px 16px;box-shadow:0 30px 80px -24px rgba(0,0,0,.55)}
   .tour.anim .tour-pop{transition:top .55s var(--ease),left .55s var(--ease)}
-  .tour-kicker{font:700 12px/1 var(--sans);color:var(--purple);letter-spacing:.08em;text-transform:uppercase}
-  .tour-pop h4{margin:9px 0 9px;font:500 26px/1.15 var(--serif);font-variation-settings:"SOFT" 40;color:var(--ink);letter-spacing:-.01em}
-  .tour-body{color:var(--text);font-size:15px;line-height:1.62}
-  .tour-body b{color:var(--ink)}
+  .tour-kicker{font:400 11px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+  .tour-pop h4{margin:10px 0 9px;font:400 23px/1.15 var(--font);letter-spacing:-.03em;color:var(--ink)}
+  .tour-body{color:var(--text);font-size:14.5px;line-height:1.62}
+  .tour-body b{color:var(--ink);font-weight:500}
   .tour-body .sw{margin-right:4px}
   .tour-nav{display:flex;align-items:center;gap:8px;margin-top:18px}
   .dots{display:flex;gap:5px;flex:1}
   .dots i{width:6px;height:6px;border-radius:3px;background:var(--line2);transition:width .3s var(--ease),background .3s}
-  .dots i.on{background:var(--coral);width:18px}
-  .tour-skip{background:none;border:0;color:var(--faint);font:500 14px var(--sans);cursor:pointer;padding:6px 4px}
+  .dots i.on{background:var(--ink);width:18px}
+  .tour-skip{background:none;border:0;color:var(--muted);font:400 14px var(--font);cursor:pointer;padding:6px 4px}
   .tour-skip:hover{color:var(--ink)}
   .fadeup{animation:rise .4s var(--ease) both}
 
-  @media (max-width:1240px){
-    .top{grid-template-columns:1fr auto}
-    .navpill{grid-column:1/-1;grid-row:2;justify-self:center}
+  /* ---------- Visual first: fewer words, more signal ---------- */
+  .sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .bet{display:none!important}
+  .proof{display:flex;margin-top:30px;border-top:1px solid var(--line);max-width:660px}
+  .pf{flex:1;min-width:0;padding:18px 20px 0 0;display:flex;flex-direction:column;gap:9px}
+  .pf + .pf{padding-left:20px;border-left:1px solid var(--line)}
+  .pf b{font:400 36px/1 var(--font);letter-spacing:-.045em;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .gt-link{font-size:18px;color:var(--muted)}
+  .sec-head{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;margin-bottom:28px}
+  .help{flex:none;width:38px;height:38px;margin:0;padding:0;border-radius:50%;border:1px solid var(--line2);background:var(--surface);color:var(--muted);display:grid;place-items:center;font:400 15px/1 var(--mono);cursor:pointer;transition:color .2s,border-color .2s,transform .3s var(--ease)}
+  .help:hover{color:var(--ink);border-color:var(--ink);transform:rotate(-10deg);opacity:1}
+  .sec-head .cap-line{margin:14px 0 0;font:400 11.5px/1.5 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);max-width:none}
+  .fact{display:flex;gap:14px;align-items:flex-start}
+  .fi{width:22px;height:22px;flex:none;color:var(--muted);margin-top:1px}
+  .fact.zero .fi{color:var(--good)}
+  .race{margin-bottom:30px}
+  .race-top{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:16px}
+  .race-x{font:400 34px/1 var(--font);letter-spacing:-.045em;color:var(--ink);white-space:nowrap}
+  .race-x.bad{color:var(--bad)} .race-x.good{color:var(--good)}
+  .rr{display:grid;grid-template-columns:78px minmax(0,1fr) 72px;gap:14px;align-items:center;margin-top:12px}
+  .rr .lbl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .rtrack{height:14px;border-radius:3px;background:var(--sunken);overflow:hidden}
+  .rtrack i{display:block;height:100%;width:0;border-radius:3px;transition:width 1.2s var(--ease)}
+  .rr.control .rtrack i{background:var(--control)} .rr.v2 .rtrack i{background:var(--v2)}
+  .rr b{font:400 14px var(--mono);font-weight:400;color:var(--ink);text-align:right;font-variant-numeric:tabular-nums}
+  .cmp .hint{display:none}
+  .chart-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+  .range-txt{display:none}
+  .mres{font-size:26px;letter-spacing:-.035em}
+  .rules{display:grid;grid-template-columns:1fr 1fr;column-gap:24px;border-top:0}
+  .rules li{border-top:1px solid var(--line);border-bottom:0}
+  .rules li.pass .rd{display:none}
+  .rules li.fail{grid-column:1/-1}
+  .why-rules{font-size:14.5px;color:var(--muted)}
+  /* motion: a light that travels the map frame, sections that ease in, a cursor spotlight */
+  @property --ang{syntax:'<angle>';inherits:false;initial-value:0deg}
+  .frame{position:relative}
+  .frame::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.5px;pointer-events:none;
+    background:conic-gradient(from var(--ang),transparent 0deg 250deg,color-mix(in srgb,var(--ink) 60%,transparent) 320deg,transparent 360deg);
+    -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;
+    mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude;animation:orbit 9s linear infinite}
+  @keyframes orbit{to{--ang:360deg}}
+  .reveal{opacity:0;transform:translateY(24px);transition:opacity .9s var(--ease),transform .9s var(--ease)}
+  .reveal.in{opacity:1;transform:none}
+  .card,.step,.mcard,.counter,.gate-tile{background-image:radial-gradient(420px circle at var(--mx,-600px) var(--my,-600px),color-mix(in srgb,var(--ink) 5%,transparent),transparent 70%)}
+
+  @media (max-width:1100px){
+    .navin{flex-wrap:wrap;padding-top:8px;padding-bottom:8px}
+    .tabs{order:5;width:100%;margin:0}
   }
   @media (max-width:1020px){
-    .top{grid-template-columns:1fr auto}
-    .navpill{grid-column:1/-1;grid-row:2;justify-self:center}
-    .compare,.gate{grid-template-columns:1fr}
-    .verdict-grid{grid-template-columns:1fr}
-    .decide{transform:none}
+    .hero,.sec-head,.compare,.gate{grid-template-columns:1fr}
+    .hero{gap:28px} .hero-r{align-items:flex-start} .bet{text-align:left}
+    .flow{grid-template-columns:1fr 1fr} .step:nth-child(3){border-left:0} .step:nth-child(n+3){border-top:1px solid var(--line)}
+    .verdict-grid{grid-template-columns:1fr} .mcard{border-left:0!important;border-top:1px solid var(--line)!important} .mcard:first-child{border-top:0!important}
+    .s1grid{grid-template-columns:1fr} .counters{flex-direction:row}
+    .sec-head{gap:14px}
   }
   @media (max-width:680px){
-    .wrap{padding:0 16px}
-    .top{padding-top:18px}
-    .brand{font-size:23px}
-    .actions .btn.small{padding:9px 12px;font-size:13.5px}
-    .top{grid-template-columns:minmax(0,1fr)}
-    .navpill,.actions{grid-column:1/-1;justify-self:center;min-width:0;max-width:100%}
-    .navpill{grid-row:2;overflow-x:auto}
-    .actions{grid-row:3}
-    .sky.has-art{height:540px;background-position:85% 50%}
-    .night.has-art{height:440px;background-position:62% 50%}
-    #liveText{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-    .hero{padding-top:40px}
-    .lede{font-size:17px}
-    .gate-tile{border-radius:22px;padding:12px 16px}
-    .facts{grid-template-columns:1fr}
-    .sec-head{flex-direction:column;align-items:flex-start}
-    .spot{width:200px;align-self:center}
-    .step{grid-template-columns:34px 1fr;gap:12px}
-    .step .sv{grid-column:2;text-align:left;font-size:24px}
-    .paper{transform:rotate(-.6deg)}
-    .endpoint{width:112px}.endpoint.dst{width:120px}.lane,.mid-label{left:128px;right:136px}.pill{left:130px}
-    .card{padding:20px 18px}
+    .wrap{padding:0 18px}
+    .brand{margin-right:auto}
+    .livechip,.flag .fk,.flag .fv,.xl,.gt-link{display:none}
+    .xs{display:inline}
+    .navin{gap:8px}
+    #shopText{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+    #shopLink::before{content:attr(data-short)}
+    .swipe{display:block;padding:10px 20px 0}
+    .navin .btn.small{padding:8px 11px;font-size:13.5px}
+    .tabs{display:grid;grid-template-columns:1fr 1fr}
+    .tab{justify-content:center;padding:8px 6px;font-size:14px}
+    .hero{padding-top:44px}
+    .lede{font-size:16.5px}
+    .frame{padding:8px;border-radius:12px}
+    .map-stats{position:static;width:auto;padding:22px 20px 0}
+    .ms-big{font-size:46px}
+    #iso{min-width:860px}
+    .map-legend{position:static;flex-wrap:wrap;gap:12px 18px;padding:4px 20px 20px}
+    .step{padding:22px 16px 24px}
+    .sec{padding-top:84px}
+    .card{padding:18px 16px}
+    .s1grid{padding:14px} .counters{flex-direction:column}
+    .log li{grid-template-columns:58px 66px minmax(0,1fr) 70px;gap:8px;font-size:11.5px}
+    .log .to{display:none}
+    .facts{grid-template-columns:1fr} .fact{border-left:0;border-top:1px solid var(--line)} .fact:first-child{border-top:0}
+    .cmp .hint{display:none}
+    .cmp td{font-size:13px}.cmp td:first-child{font-size:14px}
+    .gate{padding:20px 16px}
+    .rules li{grid-template-columns:52px 1fr}
     .tour-pop{left:16px!important;right:16px;bottom:16px;top:auto!important;width:auto}
   }
-  @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto} *{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+  @media (max-width:680px){
+    .pf{padding-right:10px} .pf + .pf{padding-left:12px}
+    .pf b{font-size:25px}
+    .pf .lbl{font-size:10px;letter-spacing:.08em}
+    .rules{grid-template-columns:1fr}
+    .race-x{font-size:26px}
+    .rr{grid-template-columns:60px minmax(0,1fr) 62px;gap:10px}
+  }
 </style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <symbol id="logoMark" viewBox="0 0 36 36">
-    <rect width="36" height="36" rx="9.5" fill="#7A33D6"/>
-    <path d="M11.2 6.8v14.6" stroke="#F7EEDC" stroke-width="2.3" stroke-linecap="round"/>
-    <path d="M12.3 7.4h11.9l-3.3 3.5 3.3 3.5H12.3z" fill="#F2B33D"/>
-    <rect x="7" y="22.4" width="22" height="3.7" rx="1.85" fill="#F7EEDC"/>
-    <rect x="11" y="27.6" width="14" height="3.7" rx="1.85" fill="#F4705A"/>
+  <symbol id="logoMark" viewBox="0 0 24 24">
+    <rect x="2.5" y="4" width="12" height="3.4" rx="1.7" fill="currentColor"/>
+    <rect x="7.5" y="10.3" width="14" height="3.4" rx="1.7" fill="currentColor" opacity=".6"/>
+    <rect x="4.5" y="16.6" width="8.5" height="3.4" rx="1.7" fill="currentColor" opacity=".32"/>
   </symbol>
+  <symbol id="rhomb" viewBox="0 0 18 10"><polygon points="9,1 17,5 9,9 1,5"/></symbol>
+  <symbol id="i-trace" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3 6h9M7 12h11M5 18h7"/></g><circle cx="20" cy="6" r="1.6" fill="currentColor"/></symbol>
+  <symbol id="i-tag" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M4 4h8l8 8-8 8-8-8z"/></g><circle cx="9" cy="9" r="1.6" fill="currentColor"/></symbol>
+  <symbol id="i-zero" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/><path d="M14 5l-4 14" opacity=".35"/></g></symbol>
 </svg>
 
-<div class="sky" id="sky">
-  <header class="top wrap">
-    <a class="brand" href="./" aria-label="Spanlift home"><svg class="logo" aria-hidden="true"><use href="#logoMark"/></svg>Spanlift</a>
-    <div class="pillbar navpill">
-      <span class="chip"><span class="live off" id="live"></span><span id="liveText">connecting…</span></span>
-      <nav class="tabs" id="tabs" aria-label="Experiments"></nav>
-      <span class="chip" id="roChip" hidden>read-only public demo</span>
-    </div>
-    <div class="pillbar actions">
-      <a class="btn small" id="shopLink" target="_blank" rel="noopener" hidden><span id="shopText">Open the shop</span>
-        <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2h6v6M10 2 3 9" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></a>
-      <button class="btn small primary" id="tourBtn" type="button">Take the tour
-        <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M4.5 2.5 8 6l-3.5 3.5" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-    </div>
-  </header>
-</div>
+<header class="nav">
+  <div class="wrap navin">
+    <a class="brand" href="#top" aria-label="Spanlift, back to the top"><svg class="logo" aria-hidden="true"><use href="#logoMark"/></svg>Spanlift</a>
+    <nav class="tabs" id="tabs" aria-label="Experiments"></nav>
+    <span class="spacer"></span>
+    <span class="livechip"><span class="live off" id="live"></span><span id="liveText">connecting…</span></span>
+    <span class="chip" id="roChip" hidden>read-only</span>
+    <button class="flag" id="themeToggle" type="button" role="switch" aria-checked="false" aria-label="Dark theme" title="The theme is a feature flag too"><span class="fk">theme</span><span class="fsw"><i></i></span><span class="fv" id="themeVal">light</span></button>
+    <button class="btn small" id="tourBtn" type="button"><span class="xl">Take the tour</span><span class="xs">Tour</span></button>
+    <a class="btn small primary" id="shopLink" target="_blank" rel="noopener" hidden><span id="shopText">Open the shop</span>
+      <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6h8M6.5 2.5 10 6 6.5 9.5" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+  </div>
+</header>
 
-<main class="wrap">
+<main id="top">
   <!-- The answer, in one sentence -->
-  <section class="hero rise" id="answer">
-    <div class="eyebrow">Live experiment · <span id="expName">Checkout v2</span></div>
-    <h1 id="headline">Connecting to the shop…</h1>
-    <p class="lede" id="lede"></p>
-    <a class="gate-tile" id="gateTile" href="#gate">
-      <svg class="toggle" viewBox="0 0 124 66" aria-hidden="true">
-        <rect x="3" y="3" width="118" height="60" rx="30" fill="#F3F2FA" stroke="currentColor" stroke-opacity=".7" stroke-width="2.5"/>
-        <g class="knob">
-          <circle cx="33" cy="33" r="23" id="knobFill" fill="#B7B2CC"/>
-          <g id="knobIcon"></g>
-        </g>
-      </svg>
-      <span class="gt-text">
-        <span class="gt-label" id="gtQ">Can v2 ship?</span>
-        <span class="gt-row"><span class="gt-state" id="gtState">…</span><span class="gt-sub" id="gtSub"></span></span>
-      </span>
-      <span class="gt-link">See why ↓</span>
-    </a>
-    <div class="bet" id="betBox" hidden><span class="bet-k">The team’s bet</span><span class="bet-v" id="bet"></span></div>
+  <section class="hero wrap rise" id="answer">
+    <div id="answerCore">
+      <div class="lbl">Live experiment · <span id="expName">Checkout v2</span></div>
+      <h1 id="headline">Connecting to the shop…</h1>
+      <p class="lede sr" id="lede"></p>
+      <div class="proof">
+        <div class="pf"><b id="pc1">—</b><span class="lbl" id="pc1k">sure it’s real</span></div>
+        <div class="pf"><b id="pc2">0</b><span class="lbl">lines of tracking code</span></div>
+        <div class="pf"><b id="pc3">0</b><span class="lbl">events → Flagsmith</span></div>
+      </div>
+    </div>
+    <div class="hero-r">
+      <a class="gate-tile" id="gateTile" href="#gateSec">
+        <svg class="toggle" viewBox="0 0 124 66" aria-hidden="true">
+          <rect class="trk" x="3" y="3" width="118" height="60" rx="30"/>
+          <g class="knob"><circle cx="33" cy="33" r="23" id="knobFill"/><g id="knobIcon"></g></g>
+        </svg>
+        <span class="gt-text">
+          <span class="lbl" id="gtQ">Can v2 ship?</span>
+          <span class="gt-row"><span class="gt-state" id="gtState">…</span><span class="gt-sub" id="gtSub"></span></span>
+        </span>
+        <span class="gt-link" aria-hidden="true">→</span>
+      </a>
+      <div class="bet" id="betBox" hidden><span class="bet-v" id="bet"></span></div>
+    </div>
   </section>
 
-  <div class="builton rise" style="animation-delay:.1s" aria-label="Built on">
-    <span class="lbl">Runs on</span>
-    <span class="mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3v18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M7 4h11l-3 3.5 3 3.5H7z" fill="currentColor"/></svg>Flagsmith</span>
-    <span class="mark"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="6" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="16" cy="12" r="3.6" fill="currentColor"/></svg>OpenFeature</span>
-    <span class="mark"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="12" height="3.6" rx="1.8" fill="currentColor"/><rect x="7" y="10.2" width="14" height="3.6" rx="1.8" fill="currentColor" opacity=".7"/><rect x="5" y="16.4" width="9" height="3.6" rx="1.8" fill="currentColor" opacity=".45"/></svg>OpenTelemetry</span>
-    <span class="mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5c.6 4.6 2.9 6.9 7.5 7.5-4.6.6-6.9 2.9-7.5 7.5-.6-4.6-2.9-6.9-7.5-7.5 4.6-.6 6.9-2.9 7.5-7.5z" fill="currentColor"/><circle cx="19" cy="19" r="2" fill="currentColor"/></svg>OpenLLMetry</span>
-    <span class="mark"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="9" cy="11" r="1.4" fill="currentColor"/><circle cx="15" cy="11" r="1.4" fill="currentColor"/></svg>Ollama</span>
-  </div>
-</main>
-
-<!-- How it works, in four steps -->
-<div class="howband" id="band">
-  <div class="paper rise" id="flow" style="animation-delay:.16s">
-    <h2>Here’s how Spanlift works.</h2>
-    <nav class="flow" aria-label="How Spanlift works">
-      <a class="step" href="#s1"><span class="dot">1</span><div><div class="st" id="lxF1">Shoppers check out</div><div class="sd">Flagsmith puts half of them on v2</div></div><div class="sv" id="f1">0</div></a>
-      <a class="step" href="#s2"><span class="dot">2</span><div><div class="st">Spanlift measures each one</div><div class="sd" id="lxF2">checkouts, live from the shop’s traces</div></div><div class="sv" id="f2">0</div></a>
-      <a class="step" href="#s3"><span class="dot">3</span><div><div class="st">Flagsmith judges the test</div><div class="sd" id="f3d">events accepted</div></div><div class="sv" id="f3">0</div></a>
-      <a class="step" href="#gate" id="f4card"><span class="dot">4</span><div><div class="st">The gate decides</div><div class="sd">and a person makes the final call</div></div><div class="sv" id="f4">…</div></a>
-    </nav>
-    <p class="paper-foot">No tracking code added to the shop. Flagsmith keeps the verdict and the rollout.</p>
-  </div>
-</div>
-
-<main class="wrap">
-  <!-- 1 · Live checkouts -->
-  <section class="sec" id="s1">
-    <div class="sec-head">
-      <div class="grow">
-        <span class="kick"><span class="badge">1</span>Live from the traces</span>
-        <h2 id="lxS1h">Shoppers are checking out right now</h2>
-        <p id="lxS1p">Each pill is one real checkout on its way to Flagsmith. The colour shows which checkout that shopper got; the number is how long it took.</p>
-        <button class="help" data-tour="3" type="button">? Explain</button>
+  <!-- The live map -->
+  <section class="wrap rise" style="animation-delay:.08s">
+    <div class="frame" id="mapFrame">
+      <div class="map" id="map">
+        <div class="map-stats">
+          <div class="lbl" id="msK">Shoppers in this test</div>
+          <div class="ms-big" id="msRate">—</div>
+          <div class="ms-row"><span><i class="sw" style="background:var(--control)"></i><span id="msCurK">Current · typical</span></span><b id="msCur">—</b></div>
+          <div class="ms-row"><span><i class="sw" style="background:var(--v2)"></i><span id="msNuK">v2 · typical</span></span><b id="msNu">—</b></div>
+          <div class="ms-state" id="msState"><i></i><span id="msStateT">Gate · connecting</span></div>
+        </div>
+        <div class="map-scroll" id="mapScroll"><svg id="iso" role="img" aria-label="Live map: every checkout travels from the shop through Spanlift into Flagsmith; tiles show the latest checkouts in each group"></svg></div>
+        <div class="swipe lbl" aria-hidden="true">Swipe to follow a checkout →</div>
+        <div class="map-legend" aria-hidden="true">
+          <span><svg><use href="#rhomb" style="fill:var(--tile);stroke:var(--edge)"/></svg>Waiting</span>
+          <span><svg><use href="#rhomb" style="fill:var(--fast);stroke:var(--fast-edge)"/></svg>Fast</span>
+          <span><svg><use href="#rhomb" style="fill:var(--slow);stroke:var(--slow-edge)"/></svg>Slow</span>
+          <span><svg><use href="#rhomb" style="fill:var(--fail);stroke:var(--fail-edge)"/></svg>Failed</span>
+        </div>
       </div>
-      <img class="spot" id="spot1" alt="" hidden onload="this.hidden=false" onerror="this.hidden=true">
     </div>
-    <div class="card">
-      <div class="legend">
-        <span><span class="sw" style="background:var(--control)"></span><span id="lxCur">Current checkout</span></span>
-        <span><span class="sw" style="background:var(--v2)"></span><span id="lxNu">New checkout (v2)</span></span>
-        <span><span class="sw" style="background:var(--bad)"></span><span id="lxFail">Failed checkout</span></span>
-      </div>
-      <div class="river" id="river">
-        <div class="endpoint src"><span class="k" id="lxSrcK">The shop</span><span class="n" id="checkouts">0</span><span class="l" id="lxSrc">checkouts measured</span></div>
-        <div class="mid-label" id="lxMid">Spanlift turns each checkout’s trace into experiment events →</div>
-        <div class="lane" style="top:56px"></div><div class="lane" style="top:94px"></div><div class="lane" style="top:132px"></div>
-        <div class="endpoint dst" id="sinkBox"><span class="k">Flagsmith</span><span class="n" id="accepted">0</span><span class="l">events accepted</span></div>
+  </section>
+
+  <!-- How it works, in four steps -->
+  <section class="wrap" id="flow">
+    <nav class="flow" aria-label="How Spanlift works">
+      <a class="step" href="#s1"><span class="lbl">01 · <span id="lxF1">Shoppers check out</span></span><span class="sv" id="f1">0</span><span class="sd">split 50/50 by Flagsmith</span></a>
+      <a class="step" href="#s1"><span class="lbl">02 · Spanlift measures</span><span class="sv" id="f2">0</span><span class="sd" id="lxF2">from the shop’s traces</span></a>
+      <a class="step" href="#s3"><span class="lbl">03 · Flagsmith judges</span><span class="sv" id="f3">0</span><span class="sd" id="f3d">events accepted</span></a>
+      <a class="step" href="#gateSec" id="f4card"><span class="lbl">04 · The gate decides</span><span class="sv" id="f4">…</span><span class="sd">a person signs off</span></a>
+    </nav>
+    <div class="builton" aria-label="Built on">
+      <span class="bl lbl">Built on open standards</span>
+      <span class="mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3v18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M7 4h11l-3 3.5 3 3.5H7z" fill="currentColor"/></svg>Flagsmith</span>
+      <span class="mark"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="6" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="16" cy="12" r="3.6" fill="currentColor"/></svg>OpenFeature</span>
+      <span class="mark"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#logoMark"/></svg>OpenTelemetry</span>
+      <span class="mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c.6 4.4 2.6 6.4 7 7-4.4.6-6.4 2.6-7 7-.6-4.4-2.6-6.4-7-7 4.4-.6 6.4-2.6 7-7z" fill="currentColor"/></svg>OpenLLMetry</span>
+      <span class="mark"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="9" cy="11" r="1.4" fill="currentColor"/><circle cx="15" cy="11" r="1.4" fill="currentColor"/></svg>Ollama</span>
+    </div>
+  </section>
+
+  <!-- 1 · Live from the traces -->
+  <section class="sec wrap" id="s1">
+    <div class="sec-head">
+      <div><span class="lbl">01 — Live from the traces</span><h2 id="lxS1h">Shoppers are checking out right now</h2><p class="sr" id="lxS1p"></p></div>
+      <button class="help" data-tour="4" type="button" aria-label="Explain this section" title="Explain">?</button>
+    </div>
+    <div class="card" style="padding:0">
+      <div class="s1grid">
+        <div class="termbox">
+          <div class="termbar"><span class="lbl" id="lxMid">spanlift · trace → flagsmith event</span><span class="legend"><span><i class="sw" style="background:var(--control)"></i><span id="lxCur">Current checkout</span></span><span><i class="sw" style="background:var(--v2)"></i><span id="lxNu">New checkout (v2)</span></span><span hidden id="lxFail">Failed checkout</span></span></div>
+          <ol class="log" id="river" aria-live="off"><li class="empty-row">Waiting for the next checkout…</li></ol>
+        </div>
+        <div class="counters">
+          <div class="counter"><span class="lbl" id="lxSrcK">The shop</span><span class="n" id="checkouts">0</span><span class="cap" id="lxSrc">checkouts measured</span></div>
+          <div class="counter" id="sinkBox"><span class="lbl">Flagsmith</span><span class="n" id="accepted">0</span><span class="cap">events accepted</span></div>
+        </div>
       </div>
       <div class="facts">
-        <div class="fact"><div class="k">Where the data comes from</div><div class="v" id="lxFrom">The shop’s existing <span class="term" tabindex="0" data-tip="A trace is the record each service already writes for every request: which steps ran and how long each took. Most production systems send them through OpenTelemetry.">OpenTelemetry traces</span></div></div>
-        <div class="fact"><div class="k" id="lxHowK">How a checkout knows its version</div><div class="v">The <span class="term" tabindex="0" data-tip="OpenFeature is the open standard for feature flags. Its tracing hook writes the flag and the variant a shopper got onto the trace, so every checkout is labelled automatically.">OpenFeature hook</span> tags it</div></div>
-        <div class="fact zero"><div class="k" id="lxZeroK">Tracking code added to the shop</div><div class="v">0 lines</div></div>
+        <div class="fact"><svg class="fi" aria-hidden="true"><use href="#i-trace"/></svg><div><span class="lbl k">Source</span><div class="v" id="lxFrom">The shop’s existing <span class="term" tabindex="0" data-tip="A trace is the record each service already writes for every request: which steps ran and how long each took. Most production systems send them through OpenTelemetry.">OpenTelemetry traces</span></div></div></div>
+        <div class="fact"><svg class="fi" aria-hidden="true"><use href="#i-tag"/></svg><div><span class="lbl k" id="lxHowK">How a checkout knows its version</span><div class="v">The <span class="term" tabindex="0" data-tip="OpenFeature is the open standard for feature flags. Its tracing hook writes the flag and the variant a shopper got onto the trace, so every checkout is labelled automatically.">OpenFeature hook</span> tags it</div></div></div>
+        <div class="fact zero"><svg class="fi" aria-hidden="true"><use href="#i-zero"/></svg><div><span class="lbl k" id="lxZeroK">Tracking code added to the shop</span><div class="v">0 lines</div></div></div>
       </div>
     </div>
   </section>
 
   <!-- 2 · Side by side -->
-  <section class="sec" id="s2">
+  <section class="sec wrap" id="s2">
     <div class="sec-head">
-      <div class="grow">
-        <span class="kick"><span class="badge">2</span>Side by side</span>
-        <h2 id="lxS2h">Current checkout vs the new one (v2)</h2>
-        <p>What Spanlift has measured live, side by side. The official verdict comes from Flagsmith in step 3.</p>
-        <button class="help" data-tour="4" type="button">? Explain</button>
-      </div>
+      <div><span class="lbl">02 — Side by side</span><h2 id="lxS2h">Current checkout vs the new one (v2)</h2></div>
+      <button class="help" data-tour="5" type="button" aria-label="Explain this section" title="Explain">?</button>
     </div>
     <div class="card compare">
       <div>
+        <div class="race" id="race"></div>
         <table class="cmp" id="cmp"></table>
         <div class="note" id="cmpNote">Live numbers since this bridge started.</div>
       </div>
       <div>
-        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:6px">
-          <div style="font-weight:600;color:var(--ink)" id="lxHist">How long checkout takes</div>
-          <div class="legend"><span><span class="sw" style="background:var(--control)"></span>Current</span><span><span class="sw" style="background:var(--v2)"></span>v2</span></div>
+        <div class="chart-head">
+          <span class="lbl" id="lxHist">How long checkout takes</span>
+          <div class="legend"><span><i class="sw" style="background:var(--control)"></i>Current</span><span><i class="sw" style="background:var(--v2)"></i>v2</span></div>
         </div>
         <div class="chart" id="histBox">
           <div class="hbar" id="hbar"></div>
@@ -455,42 +595,33 @@
   </section>
 
   <!-- 3 · Verdict -->
-  <section class="sec" id="s3">
+  <section class="sec wrap" id="s3">
     <div class="sec-head">
-      <div class="grow">
-        <span class="kick"><span class="badge">3</span>The statistics</span>
-        <h2>Flagsmith’s verdict</h2>
-        <p id="verdictMeta">Flagsmith Experimentation does the statistics on the events Spanlift sends.</p>
-        <button class="help" data-tour="5" type="button">? Explain</button>
-      </div>
-      <img class="spot" src="art/spot-verdict.jpg" alt="" hidden onload="this.hidden=false" onerror="this.hidden=true">
+      <div><span class="lbl">03 — The statistics</span><h2>Flagsmith’s verdict</h2><p class="cap-line" id="verdictMeta">Flagsmith Experimentation does the statistics on the events Spanlift sends.</p></div>
+      <button class="help" data-tour="6" type="button" aria-label="Explain this section" title="Explain">?</button>
     </div>
     <div class="verdict-grid" id="verdict"></div>
   </section>
 
   <!-- 4 · Gate -->
-  <section class="sec" id="gateSec">
+  <section class="sec wrap" id="gateSec">
     <div class="sec-head">
-      <div class="grow">
-        <span class="kick"><span class="badge">4</span>The gate</span>
-        <h2 id="lxGateH">The gate: can v2 ship to everyone?</h2>
-        <button class="help" data-tour="6" type="button">? Explain</button>
-      </div>
-      <img class="spot" id="gateImg" alt="" hidden onload="this.hidden=false" onerror="this.hidden=true">
+      <div><span class="lbl">04 — The gate</span><h2 id="lxGateH">The gate: can v2 ship to everyone?</h2></div>
+      <button class="help" data-tour="7" type="button" aria-label="Explain this section" title="Explain">?</button>
     </div>
     <div class="card gate" id="gate">
       <div id="gateRules">
         <div class="big-answer" id="bigAnswer">…</div>
-        <p class="why-rules">The experiment’s own goals, turned into hard rules in code. Flagsmith records these goals but does not enforce them at rollout; Spanlift does. <b>One red rule blocks the rollout.</b></p>
+        <p class="why-rules"><b>One failed rule blocks the rollout.</b></p>
         <ul class="rules" id="rules"></ul>
         <p class="fh" id="fhNote" hidden></p>
       </div>
       <div class="decide" id="decide">
-        <h3>A person makes the final call</h3>
+        <h3 id="decideTitle">A person makes the final call</h3>
         <p class="small-print" id="decideHint">Either choice ends the experiment in Flagsmith. Spanlift then checks 25 brand-new shoppers to confirm they get the chosen checkout.</p>
         <input id="approver" placeholder="Your name (signs the decision)" autocomplete="name" aria-label="Your name">
         <button class="btn primary" id="approve" type="button" disabled>
-          <svg id="lockIcon" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><rect x="2.5" y="6" width="9" height="6.5" rx="1.5" fill="currentColor"/><path d="M4.5 6V4.5a2.5 2.5 0 0 1 5 0V6" stroke="currentColor" stroke-width="1.6" fill="none"/></svg>
+          <svg id="lockIcon" width="13" height="13" viewBox="0 0 14 14" aria-hidden="true"><rect x="2.5" y="6" width="9" height="6.5" rx="1.5" fill="currentColor"/><path d="M4.5 6V4.5a2.5 2.5 0 0 1 5 0V6" stroke="currentColor" stroke-width="1.6" fill="none"/></svg>
           <span id="lxShip">Ship v2 to everyone</span></button>
         <button class="btn" id="keep" type="button" disabled>Keep the current checkout</button>
         <div class="msg" id="gateMsg" aria-live="polite"></div>
@@ -498,15 +629,13 @@
       </div>
     </div>
   </section>
-</main>
 
-<footer class="night" id="night">
-  <div class="wrap foot">
+  <footer class="foot wrap">
     <span class="brand"><svg class="logo" aria-hidden="true"><use href="#logoMark"/></svg>Spanlift</span>
     <span id="sinkState">Bridge: —</span>
-    <span>Flagsmith is the source of truth for the verdict and the rollout. This page reads it and asks a person.</span>
-  </div>
-</footer>
+    <span>Flagsmith is the source of truth. This page reads it and asks a person.</span>
+  </footer>
+</main>
 
 <div class="toast" id="toast" role="status" aria-live="assertive">
   <span class="ic" id="toastIc"></span><div><b id="toastTitle"></b><span id="toastBody"></span></div>
@@ -532,7 +661,7 @@
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 const css = getComputedStyle(document.documentElement);
-const COLORS = { control: css.getPropertyValue('--control').trim(), v2: css.getPropertyValue('--v2').trim() };
+const COLORS = { control: 'var(--control)', v2: 'var(--v2)' };
 let S = null;
 
 // ---------- the words for each experiment ----------
@@ -547,8 +676,8 @@ const LEXICON = {
     refuseTime: (c) => `The new checkout is <em class="bad">${c}</em>, so it’s blocked.`,
     f1: 'Shoppers check out', f2: 'checkouts, live from the shop’s traces', app: 'shop',
     s1h: 'Shoppers are checking out right now',
-    s1p: 'Each pill is one real checkout on its way to Flagsmith. The colour shows which checkout that shopper got; the number is how long it took.',
-    srcK: 'The shop', src: 'checkouts measured', mid: 'Spanlift turns each checkout’s trace into experiment events →',
+    s1p: 'Each line is one real checkout that Spanlift just turned into a Flagsmith event. The swatch shows which checkout that shopper got; the time is how long it took.',
+    srcK: 'The shop', src: 'checkouts measured', mid: 'spanlift · trace → flagsmith event',
     from: `The shop’s existing <span class="term" tabindex="0" data-tip="${TRACE_TIP}">OpenTelemetry traces</span>`,
     howK: 'How a checkout knows its version', zeroK: 'Tracking code added to the shop',
     s2h: 'Current checkout vs the new one (v2)', hist: 'How long checkout takes',
@@ -565,8 +694,8 @@ const LEXICON = {
     refuseTime: (c) => `The smaller model is <em class="bad">${c}</em>, so it’s blocked.`,
     f1: 'Shoppers ask the AI', f2: 'answers, live from the AI’s traces', app: 'assistant',
     s1h: 'Shoppers are asking the AI assistant right now',
-    s1p: 'Each pill is one AI answer on its way to Flagsmith. The colour shows which model answered; the number is how long it took.',
-    srcK: 'The AI assistant', src: 'answers measured', mid: 'Spanlift turns each answer’s trace into experiment events →',
+    s1p: 'Each line is one AI answer that Spanlift just turned into a Flagsmith event. The swatch shows which model answered; the time is how long it took.',
+    srcK: 'The AI assistant', src: 'answers measured', mid: 'spanlift · genai trace → flagsmith event',
     from: `Standard <span class="term" tabindex="0" data-tip="${GENAI_TIP}">GenAI traces</span> from OpenLLMetry`,
     howK: 'How an answer knows its model',
     zeroK: '<span class="term" tabindex="0" data-tip="The assistant grades each catalog question against the catalog and writes 1 or 0 on its span. That is its own quality check, not tracking code.">Spanlift code in the assistant</span>',
@@ -589,8 +718,6 @@ function applyLex() {
   set('lxCur', LEX.cur); set('lxNu', LEX.nu); set('lxFail', LEX.fail); set('lxSrcK', LEX.srcK); set('lxSrc', LEX.src); set('lxMid', LEX.mid);
   set('lxFrom', LEX.from); set('lxHowK', LEX.howK); set('lxZeroK', LEX.zeroK); set('lxS2h', LEX.s2h); set('lxHist', LEX.hist);
   set('lxGateH', LEX.gateH); set('lxShip', LEX.ship); set('keep', LEX.keep); set('shopText', LEX.open);
-  const sp = $('spot1'), want = FLAG === 'assistant_model' ? 'art/spot-ai.jpg' : 'art/spot-traces.jpg';
-  if (!sp.src.endsWith(want)) { sp.hidden = true; sp.src = want; }
   $('hist').setAttribute('aria-label', `Distribution of ${LEX.thing} times for ${LEX.curName} and ${LEX.nuName}`);
 }
 
@@ -709,7 +836,8 @@ const ICONS = {
 function renderAnswer(s) {
   const st = story(s), g = s.gate;
   if (g?.experiment?.name) $('expName').textContent = g.experiment.name;
-  $('headline').innerHTML = st.h1;
+  const h1 = st.h1.replace(/(<em[^>]*>[^<]*<\/em>)([,.;:!?])/g, '<span class="nobr">$1$2</span>');
+  if ($('headline').dataset.h !== h1) { $('headline').dataset.h = h1; $('headline').innerHTML = h1; }
   $('lede').innerHTML = st.lede;
   if (g?.experiment?.hypothesis) { $('betBox').hidden = false; $('bet').textContent = g.experiment.hypothesis; }
   const tile = $('gateTile');
@@ -723,35 +851,303 @@ function renderAnswer(s) {
   $('f4').textContent = st.tile;
 }
 
-// ---------- 1 · river ----------
+// ---------- 1 · the live log (one line per real checkout) ----------
 const seen = new Set();
+let logQ = [], arrivals = [];
+function speedClass(o) {
+  if (o.status === 'error') return 'fail';
+  const base = S?.flags?.[FLAG]?.control?.metrics?.[LEX.latency]?.p50;
+  if (!base || o.value == null) return 'fast';
+  return o.value > base * 1.5 ? 'slow' : 'fast';
+}
 function river(feed) {
-  const box = $('river');
-  const lanes = box.querySelectorAll('.lane');
-  const src = box.querySelector('.endpoint.src'), dst = $('sinkBox');
-  const start = src.offsetLeft + src.offsetWidth + 6, end = dst.offsetLeft - 8;
-  let k = 0, arrived = 0;
+  const fresh = [];
   for (const o of feed) {
     if (o.type !== 'metric' || o.event !== LEX.latency || o.flag !== FLAG) continue;
     const key = o.traceId + o.event;
     if (seen.has(key)) continue;
     seen.add(key);
     if (seen.size > 4000) seen.clear();
-    const p = document.createElement('div');
-    p.className = 'pill ' + (o.status === 'error' ? 'err' : o.variant === 'v2' ? 'v2' : 'control');
-    p.textContent = o.status === 'error' ? `${SHORT()[o.variant] || o.variant} · failed` : `${SHORT()[o.variant] || o.variant} · ${ms(o.value)}`;
-    const lane = lanes[k % lanes.length];
-    p.style.top = (lane.offsetTop - 11) + 'px';
-    p.style.left = start + 'px';
-    box.appendChild(p);
-    p.style.setProperty('--to', Math.max(40, end - start - p.offsetWidth) + 'px');
-    const delay = k * 0.6;
-    p.style.animationDelay = delay + 's';
-    setTimeout(() => p.remove(), 5800 + delay * 1000);
-    setTimeout(() => { dst.classList.remove('bump'); void dst.offsetWidth; dst.classList.add('bump'); }, 5000 + delay * 1000);
-    k++; arrived++;
+    fresh.push(o);
   }
+  fresh.sort((a, b) => (a.at || 0) - (b.at || 0));
+  for (const o of fresh) { logQ.push(o); arrivals.push(o.at || Date.now()); ISO.arrive(o); }
+  if (logQ.length > 24) logQ.splice(0, logQ.length - 24);
+  if (arrivals.length > 800) arrivals.splice(0, arrivals.length - 800);
 }
+function logReset() {
+  seen.clear(); logQ = []; arrivals = [];
+  $('river').innerHTML = `<li class="empty-row">Waiting for the next ${LEX.thing}…</li>`;
+}
+const hms = (t) => new Date(t).toLocaleTimeString([], { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+setInterval(() => {
+  const o = logQ.shift();
+  if (!o) return;
+  const ul = $('river');
+  ul.querySelector('.empty-row')?.remove();
+  const li = document.createElement('li');
+  li.className = speedClass(o);
+  const v = o.variant === 'v2' ? 'v2' : 'control';
+  li.innerHTML = `<span class="t">${hms(o.at || Date.now())}</span><span><i class="sw" style="background:var(--${v})"></i>${esc(SHORT()[o.variant] || o.variant)}</span><span class="m">${esc(LEX.latency)}</span><span class="val">${o.status === 'error' ? 'failed' : ms(o.value)}</span><span class="to">→ event sent</span>`;
+  ul.appendChild(li);
+  while (ul.children.length > 9) ul.firstElementChild.remove();
+  const dst = $('sinkBox'); dst.classList.remove('bump'); void dst.offsetWidth; dst.classList.add('bump');
+}, 420);
+
+// ---------- the live map: shop → Spanlift → two groups → Flagsmith → gate ----------
+const ISO = (() => {
+  const NS = 'http://www.w3.org/2000/svg', svg = $('iso');
+  const A = 21;                                            // half tile width (2:1 isometric)
+  const P = (i, j, z = 0) => [(i - j) * A, (i + j) * A / 2 - z];
+  const pts = (a) => a.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
+  const mk = (tag, attrs = {}, parent = svg) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent.appendChild(e); return e; };
+  function box(parent, i, j, wi, wj, h, z0, cls) {
+    const t = z0 + h, g = mk('g', { class: cls }, parent);
+    mk('polygon', { class: 'f-l', points: pts([P(i, j + wj, t), P(i + wi, j + wj, t), P(i + wi, j + wj, z0), P(i, j + wj, z0)]) }, g);
+    mk('polygon', { class: 'f-r', points: pts([P(i + wi, j, t), P(i + wi, j + wj, t), P(i + wi, j + wj, z0), P(i + wi, j, z0)]) }, g);
+    mk('polygon', { class: 'f-t', points: pts([P(i, j, t), P(i + wi, j, t), P(i + wi, j + wj, t), P(i, j + wj, t)]) }, g);
+    return g;
+  }
+  const text = (parent, [x, y], lines, anchor = 'start') => lines.map((s, k) => { const t = mk('text', { x: x.toFixed(1), y: (y + k * 15).toFixed(1), 'text-anchor': anchor, class: k ? '' : 'k' }, parent); t.textContent = s; return t; });
+
+  // Layout, in grid units
+  const N = 4, PITCH = 1.5, CHIP = 1.08, PAD = .5, SLAB = N * PITCH - (PITCH - CHIP) + 2 * PAD, SLAB_H = 7, CHIP_H = 6;
+  const G = { control: { i: -1.6, j: 0 }, v2: { i: 7.4, j: 0 } };
+  const SHOP = { i: .5, j: 17.4, w: 3, h: 30 }, BRIDGE = { i: 1.3, j: 10.6, w: 2, h: 13 }, FLAG_ = { i: 9.2, j: -10, w: 3.2, h: 22 }, GATE = { i: 18.6, j: -8.7 };
+  const ROUTES = {
+    trunk: [[2, 17.4], [2, 12.6]],
+    control: [[2, 10.6], [2, SLAB + .2]],
+    v2: [[3.3, 11.6], [10.7, 11.6], [10.7, SLAB + .2]],
+    evControl: [[1.9, 0], [1.9, -8.4], [9.2, -8.4]],
+    evV2: [[10.7, 0], [10.7, -6.8]],
+    out: [[12.4, -8.4], [18.4, -8.4]],
+  };
+  // a fixed, scattered fill order so the grid fills organically
+  const ORDER = [5, 10, 0, 15, 6, 9, 3, 12, 1, 14, 7, 8, 2, 13, 4, 11];
+  const chips = { control: [], v2: [] }, ring = { control: 0, v2: 0 };
+  let packetsG, gateG, flagG, bridgeG, lbl = {};
+
+  function build() {
+    svg.innerHTML = '';
+    const floor = mk('g', { class: 'floor' });
+    for (const r of Object.values(ROUTES)) mk('polyline', { class: 'dash', points: pts(r.map(([i, j]) => P(i, j, 0))) }, floor);
+    const scene = mk('g');
+    // the two groups, back to front
+    for (const name of ['control', 'v2']) {
+      const g0 = G[name];
+      box(scene, g0.i, g0.j, SLAB, SLAB, SLAB_H, 0, 'slab');
+      const cells = [];
+      for (let a = 0; a < N; a++) for (let b = 0; b < N; b++) cells.push([a, b]);
+      cells.sort((p, q) => p[0] + p[1] - (q[0] + q[1]));
+      const byIndex = [];
+      for (const [a, b] of cells) {
+        const i = g0.i + PAD + a * PITCH, j = g0.j + PAD + b * PITCH;
+        const g = box(scene, i, j, CHIP, CHIP, CHIP_H, SLAB_H, 'chip');
+        const t = SLAB_H + CHIP_H, d = .24;
+        mk('polygon', { class: 'inner', points: pts([P(i + d, j + d, t), P(i + CHIP - d, j + d, t), P(i + CHIP - d, j + CHIP - d, t), P(i + d, j + CHIP - d, t)]) }, g);
+        g.dataset.top = JSON.stringify(P(i + CHIP / 2, j + CHIP / 2, t + 2));
+        byIndex[a * N + b] = g;
+      }
+      chips[name] = ORDER.map((k) => byIndex[k]);
+    }
+    bridgeG = box(scene, BRIDGE.i, BRIDGE.j, BRIDGE.w, BRIDGE.w, BRIDGE.h, 0, 'block');
+    box(scene, SHOP.i, SHOP.j, SHOP.w, SHOP.w, SHOP.h, 0, 'cube');
+    flagG = box(scene, FLAG_.i, FLAG_.j, FLAG_.w, FLAG_.w, FLAG_.h, 0, 'block');
+    // the gate: a post, a lamp and a bar across the road
+    gateG = mk('g', { class: 'gate' }, scene);
+    box(gateG, GATE.i, GATE.j, .7, .7, 28, 0, 'block');
+    const [px, py] = P(GATE.i + .35, GATE.j + .35, 22), [ex, ey] = P(GATE.i + .35, GATE.j + 4.6, 22);
+    const bar = mk('g', { class: 'bar', style: `transform-origin:${px.toFixed(1)}px ${py.toFixed(1)}px` }, gateG);
+    mk('line', { class: 'bar-base', x1: px, y1: py, x2: ex, y2: ey }, bar);
+    mk('line', { class: 'bar-stripe', x1: px, y1: py, x2: ex, y2: ey }, bar);
+    const [lx, ly] = P(GATE.i + .35, GATE.j + .35, 34);
+    mk('circle', { class: 'lamp', cx: lx, cy: ly, r: 4 }, gateG);
+    // labels
+    const L = mk('g', { class: 'labels' });
+    lbl.shop = text(L, ((p) => [p[0] - 22, p[1] + 34])(P(SHOP.i, SHOP.j + SHOP.w, 0)), [' ', ' '], 'end');
+    lbl.bridge = text(L, ((p) => [p[0] - 14, p[1] - 30])(P(BRIDGE.i, BRIDGE.j + BRIDGE.w, BRIDGE.h)), ['Spanlift bridge', 'spans → events'], 'end');
+    lbl.control = text(L, ((p) => [p[0] - 18, p[1] - 34])(P(G.control.i, G.control.j, SLAB_H)), [' ', ' '], 'end');
+    lbl.v2 = text(L, ((p) => [p[0] + 18, p[1] + 2])(P(G.v2.i + SLAB, G.v2.j + SLAB / 2, 0)), [' ', ' '], 'start');
+    lbl.flag = text(L, ((p) => [p[0], p[1] - 34])(P(FLAG_.i, FLAG_.j, FLAG_.h)), ['Flagsmith', 'experimentation'], 'middle');
+    lbl.gate = text(L, ((p) => [p[0] + 16, p[1] - 4])(P(GATE.i + .7, GATE.j, 30)), ['Gate', ''], 'start');
+    for (const [k, line] of [['control', 0], ['v2', 0]]) { const t = lbl[k][line]; const sw = mk('tspan', { class: k === 'control' ? 'sw-c' : 'sw-v' }); sw.textContent = '■ '; t.prepend(sw); }
+    packetsG = mk('g', { class: 'packets' });
+    // frame the scene; leave room on the left for the stats panel
+    BOX = svg.getBBox(); fit();
+  }
+  let BOX;
+  const narrowQ = matchMedia('(max-width:680px)');
+  function fit() {
+    const narrow = narrowQ.matches, padL = narrow ? 24 : 330, pad = narrow ? 18 : 34, b = BOX;
+    svg.setAttribute('viewBox', `${(b.x - padL).toFixed(0)} ${(b.y - pad).toFixed(0)} ${(b.width + padL + pad + 20).toFixed(0)} ${(b.height + pad * 2 + (narrow ? 0 : 26)).toFixed(0)}`);
+  }
+  narrowQ.addEventListener('change', fit);
+  // phones: open the map on the two groups, not on its left edge
+  const centre = () => { if (!narrowQ.matches) return; const sc = $('mapScroll'); sc.scrollLeft = (sc.scrollWidth - sc.clientWidth) * 0.3; };
+  requestAnimationFrame(centre); narrowQ.addEventListener('change', centre);
+
+  // ---- packets ----
+  const live = [], queue = [];
+  const SPEED = 260; // viewBox units per second
+  function route(points) { const segs = []; let total = 0; for (let k = 1; k < points.length; k++) { const [x1, y1] = points[k - 1], [x2, y2] = points[k]; const len = Math.hypot(x2 - x1, y2 - y1); segs.push([x1, y1, x2, y2, len]); total += len; } return { segs, total }; }
+  function at(r, d) { for (const [x1, y1, x2, y2, len] of r.segs) { if (d <= len) { const t = len ? d / len : 0; return [x1 + (x2 - x1) * t, y1 + (y2 - y1) * t]; } d -= len; } const s = r.segs.at(-1); return [s[2], s[3]]; }
+  function launch(points, cls, done) {
+    const el = mk('polygon', { class: 'pk ' + cls, points: cls === 'ev' ? '0,-2.6 5.2,0 0,2.6 -5.2,0' : '0,-3.6 7.2,0 0,3.6 -7.2,0' }, packetsG);
+    live.push({ el, r: route(points), t0: performance.now(), done });
+  }
+  function pulse(g) { g.classList.add('pulse'); setTimeout(() => g.classList.remove('pulse'), 320); }
+  function land(o, chip) {
+    chip.classList.remove('fast', 'slow', 'fail', 'pop'); void chip.getBBox();
+    chip.classList.add(speedClass(o), 'pop');
+  }
+  function send(o) {
+    const name = o.variant === 'v2' ? 'v2' : 'control';
+    const chip = chips[name][ring[name]++ % chips[name].length];
+    const Z = 5, top = JSON.parse(chip.dataset.top);
+    const path = [...ROUTES.trunk, ...(name === 'v2' ? ROUTES.v2 : ROUTES.control)].map(([i, j]) => P(i, j, Z));
+    path.push(top);
+    launch(path, '', () => {
+      land(o, chip);
+      const back = name === 'v2' ? ROUTES.evV2 : ROUTES.evControl;
+      launch([top, ...back.map(([i, j]) => P(i, j, Z))], 'ev', () => { pulse(flagG); });
+    });
+    setTimeout(() => pulse(bridgeG), 700);
+  }
+  function tick(now) {
+    for (let k = live.length - 1; k >= 0; k--) {
+      const p = live[k], d = ((now - p.t0) / 1000) * SPEED;
+      if (d >= p.r.total) { p.el.remove(); live.splice(k, 1); p.done?.(); continue; }
+      const [x, y] = at(p.r, d);
+      p.el.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)})`);
+    }
+    requestAnimationFrame(tick);
+  }
+  setInterval(() => {
+    // overflow: show the result straight away rather than queue forever
+    while (queue.length > 14) { const o = queue.shift(); const name = o.variant === 'v2' ? 'v2' : 'control'; land(o, chips[name][ring[name]++ % chips[name].length]); }
+    if (queue.length && live.length < 16) send(queue.shift());
+  }, 240);
+
+  build();
+  requestAnimationFrame(tick);
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  return {
+    arrive(o) {
+      if (reduce || document.hidden) { const name = o.variant === 'v2' ? 'v2' : 'control'; land(o, chips[name][ring[name]++ % chips[name].length]); return; }
+      queue.push(o);
+    },
+    reset() {
+      queue.length = 0; for (const p of live) p.el.remove(); live.length = 0;
+      for (const name of ['control', 'v2']) { ring[name] = 0; for (const c of chips[name]) c.classList.remove('fast', 'slow', 'fail', 'pop'); }
+    },
+    update(s) {
+      const g = s.gate, st = story(s);
+      const n = (variant) => { const p = primaryOf(g); return p?.n?.[variant] ?? s.flags?.[FLAG]?.[variant]?.exposures ?? 0; };
+      const ai = FLAG === 'assistant_model';
+      lbl.shop[0].textContent = ai ? 'Shop assistant' : 'Astronomy shop';
+      lbl.shop[1].textContent = ai ? 'GenAI traces · no tracking code' : 'OTel traces · no tracking code';
+      lbl.control[0].lastChild.textContent = ai ? 'Current · Qwen 1.5B' : 'Current checkout';
+      lbl.control[1].textContent = `${fmt(n('control'))} shoppers`;
+      lbl.v2[0].lastChild.textContent = ai ? 'v2 · Qwen 0.5B' : 'v2 · price lock';
+      lbl.v2[1].textContent = `${fmt(n(g?.variant || 'v2'))} shoppers`;
+      lbl.flag[1].textContent = `${fmt(s.sink?.accepted || 0)} events`;
+      const shipped = st.tone === 'ship' || (st.tone === 'done' && (s.gateLog || []).filter((e) => e.outcome === 'rolled_out').at(-1)?.choice === 'variant');
+      gateG.setAttribute('class', `gate ${st.tone}${shipped ? ' shipped' : ''}`);
+      lbl.gate[1].textContent = st.tile;
+      lbl.gate[1].setAttribute('class', st.tone === 'refuse' ? 's-bad' : st.tone === 'ship' || st.tone === 'done' ? 's-good' : '');
+    },
+  };
+})();
+
+// The numbers in the map's corner
+function mapStats(s) {
+  const p = primaryOf(s.gate);
+  const total = Math.max(liveShoppers(s), p ? p.n.control + (p.n[s.gate.variant] || 0) : 0);
+  $('msK').textContent = 'Shoppers in this test';
+  animateNumber($('msRate'), total);
+  const m = (v) => s.flags?.[FLAG]?.[v]?.metrics?.[LEX.latency]?.p50;
+  $('msCurK').textContent = `${cap(LEX.curShort)} · typical`; $('msCur').textContent = ms(m('control'));
+  $('msNuK').textContent = `${LEX.nuShort} · typical`; $('msNu').textContent = ms(m('v2'));
+  const st = story(s);
+  $('msState').className = `ms-state ${st.tone}`;
+  $('msStateT').textContent = `Gate · ${st.tile}${st.sub ? ' · ' + st.sub : ''}`;
+}
+
+// ---------- theme: a feature flag, of course ----------
+function setTheme(t, origin) {
+  const apply = () => {
+    document.documentElement.dataset.theme = t;
+    $('themeToggle').setAttribute('aria-checked', String(t === 'dark'));
+    $('themeVal').textContent = t;
+    try { localStorage.setItem('spanlift-theme', t); } catch {}
+  };
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!origin || !document.startViewTransition || reduce) return apply();
+  const r = origin.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+  const end = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+  document.startViewTransition(apply).ready.then(() => document.documentElement.animate(
+    { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${end}px at ${x}px ${y}px)`] },
+    { duration: 700, easing: 'cubic-bezier(.22,.8,.24,1)', pseudoElement: '::view-transition-new(root)' })).catch(() => {});
+}
+$('shopLink').dataset.short = 'Open';
+$('themeToggle').onclick = (e) => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark', e.currentTarget);
+setTheme(document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
+
+// ---------- visual first: proof numbers, the race, motion ----------
+function proof(s) {
+  const g = s.gate;
+  const fail = g?.checks?.find((c) => c.status === 'fail');
+  const m = fail?.metric ? g.metrics?.find((x) => x.id === fail.metric) : primaryOf(g);
+  const short = (p) => (p > 0.999 ? '>99.9%' : `${fmt(p * 100, p > 0.99 ? 1 : 0)}%`);
+  if (fail && m?.pViolates != null) { $('pc1').textContent = short(m.pViolates); $('pc1k').textContent = 'sure it’s real'; }
+  else if (m?.pBetter != null) { $('pc1').textContent = short(m.pBetter); $('pc1k').textContent = `chance ${LEX.nuShort} wins`; }
+  else { $('pc1').textContent = '—'; $('pc1k').textContent = 'collecting evidence'; }
+  $('pc2').textContent = fmt(s.trackingLinesAdded ?? 0);
+  animateNumber($('pc3'), s.sink?.accepted || 0);
+}
+function race(variants) {
+  const el = $('race'), L = LEX.latency;
+  if (el.dataset.flag !== FLAG) {
+    el.dataset.flag = FLAG;
+    el.innerHTML = `<div class="race-top"><span class="lbl">Typical ${esc(LEX.thing)} time · live</span><span class="race-x">—</span></div>
+      <div class="rr control"><span class="lbl">${esc(LEX.curShort)}</span><div class="rtrack"><i></i></div><b>—</b></div>
+      <div class="rr v2"><span class="lbl">${esc(LEX.nuShort)}</span><div class="rtrack"><i></i></div><b>—</b></div>`;
+  }
+  const val = (n) => { const m = variants?.[n]?.metrics?.[L]; return m?.p50 ?? m?.mean ?? null; };
+  const a = val('control'), b = val('v2');
+  if (a == null || b == null || !a) return;
+  const max = Math.max(a, b) * 1.04, r = b / a;
+  const [ra, rb] = el.querySelectorAll('.rr');
+  ra.querySelector('i').style.width = `${((a / max) * 100).toFixed(1)}%`; ra.querySelector('b').textContent = ms(a);
+  rb.querySelector('i').style.width = `${((b / max) * 100).toFixed(1)}%`; rb.querySelector('b').textContent = ms(b);
+  const x = el.querySelector('.race-x');
+  x.textContent = r >= 1.05 ? `${fmt(r, 1)}× slower` : r <= 0.95 ? `${fmt(1 / r, 1)}× faster` : 'about the same';
+  x.className = `race-x ${r >= 1.05 ? 'bad' : r <= 0.95 ? 'good' : ''}`;
+}
+(() => {
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches || params.has('snapshot') || params.has('noreveal');
+  if (!still) {
+    const els = document.querySelectorAll('.sec, #flow');
+    els.forEach((el) => el.classList.add('reveal'));
+    const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -6% 0px' });
+    els.forEach((el) => io.observe(el));
+  }
+  addEventListener('pointermove', (e) => {
+    const el = e.target.closest?.('.card,.step,.mcard,.counter,.gate-tile');
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    el.style.setProperty('--mx', `${e.clientX - r.left}px`); el.style.setProperty('--my', `${e.clientY - r.top}px`);
+  }, { passive: true });
+})();
+
+// The shop and the assistant are other origins, so localStorage can't carry the theme there: pass it in the link.
+document.addEventListener('click', (e) => {
+  const a = e.target.closest && e.target.closest('#shopLink');
+  if (!a || !a.href) return;
+  const u = new URL(a.href);
+  u.searchParams.set('theme', document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
+  a.href = u.toString();
+}, true);
 
 // ---------- 2 · compare ----------
 function diffRatio(a, b, lowerIsBetter, unitWord) {
@@ -835,25 +1231,25 @@ function histogram(variants) {
   const max = Math.max(...names.flatMap((n) => share[n])) || 1;
   const pw = W - PL - PR, ph = H - PT - PB, bw = pw / bins;
   const X = (v) => PL + (v / maxV) * pw;
-  let out = `<line x1="${PL}" x2="${W - PR}" y1="${PT + ph}" y2="${PT + ph}" stroke="#D9D5EA" stroke-width="1"/>`;
+  let out = `<line x1="${PL}" x2="${W - PR}" y1="${PT + ph}" y2="${PT + ph}" style="stroke:var(--line2)" stroke-width="1"/>`;
   for (const n of names) {
     let d = `M ${PL} ${PT + ph}`;
     share[n].forEach((y, i) => { const x = PL + i * bw, yy = PT + ph - (y / max) * ph; d += ` L ${x.toFixed(1)} ${yy.toFixed(1)} L ${(x + bw).toFixed(1)} ${yy.toFixed(1)}`; });
     d += ` L ${W - PR} ${PT + ph} Z`;
-    out += `<path d="${d}" fill="${COLORS[n]}" fill-opacity=".2" stroke="${COLORS[n]}" stroke-width="2" stroke-linejoin="round"/>`;
+    out += `<path d="${d}" style="fill:${COLORS[n]};stroke:${COLORS[n]}" fill-opacity=".16" stroke-width="2" stroke-linejoin="round"/>`;
   }
   // Median markers, labelled in text ink with a colour swatch.
   names.forEach((n, k) => {
     const p50 = variants[n].metrics[LATENCY].p50; if (p50 == null) return;
     const x = Math.min(W - PR, X(p50)), y = 14 + k * 18, right = x > W - 170;
-    out += `<line x1="${x}" x2="${x}" y1="${y + 6}" y2="${PT + ph}" stroke="${COLORS[n]}" stroke-width="2" stroke-dasharray="4 4"/>`;
-    out += `<circle cx="${right ? x - 8 : x + 8}" cy="${y}" r="4.5" fill="${COLORS[n]}"/>`;
+    out += `<line x1="${x}" x2="${x}" y1="${y + 6}" y2="${PT + ph}" style="stroke:${COLORS[n]}" stroke-width="1.5" stroke-dasharray="3 4"/>`;
+    out += `<circle cx="${right ? x - 8 : x + 8}" cy="${y}" r="4" style="fill:${COLORS[n]}"/>`;
     out += `<text class="lab" x="${right ? x - 17 : x + 17}" y="${y + 4}" text-anchor="${right ? 'end' : 'start'}">typical ${SHORT()[n]}: ${ms(p50)}</text>`;
   });
   const step = niceStep(maxV / 5);
   for (let v = 0; v <= maxV + 1e-6; v += step) {
     const x = X(v); const anchor = v === 0 ? 'start' : x > W - 30 ? 'end' : 'middle';
-    out += `<line x1="${x}" x2="${x}" y1="${PT + ph}" y2="${PT + ph + 4}" stroke="#D9D5EA"/><text x="${x}" y="${H - 8}" text-anchor="${anchor}">${ms(v)}</text>`;
+    out += `<line x1="${x}" x2="${x}" y1="${PT + ph}" y2="${PT + ph + 4}" style="stroke:var(--line2)"/><text x="${x}" y="${H - 8}" text-anchor="${anchor}">${ms(v)}</text>`;
   }
   svg.innerHTML = out;
   HIST = { names, share, bins, width, bw };
@@ -944,27 +1340,29 @@ function ruleItems(g) {
       d = c.status === 'pass' ? `${cap(change(m, m.lift))}, ${pct(m.pBetter)} chance ${LEX.nuSubj} is better`
         : m.pBetter == null ? 'Not enough data yet' : `${cap(change(m, m.lift))} so far, ${pct(m.pBetter)} chance ${LEX.nuSubj} is better (needs ${pct(g.rules.primaryWin)})`;
     } else if (c.id === 'fresh') { t = 'Results are fresh'; d = 'Flagsmith’s results are old; refreshing'; }
-    return { status: c.status, t, d };
-  }).sort((a, b) => ({ fail: 0, wait: 1, pass: 2 }[a.status] - { fail: 0, wait: 1, pass: 2 }[b.status]));
+    return { status: c.status, t, d, goal: c.id === 'primary' };
+  }).sort((a, b) => ({ fail: 0, wait: 1, pass: 2 }[a.status] - { fail: 0, wait: 1, pass: 2 }[b.status]) || (b.goal - a.goal));
 }
 function renderGate(s) {
   const g = s.gate, st = story(s);
   const card = $('gate');
   card.className = `card gate ${st.tone === 'refuse' ? 'refuse' : st.tone === 'ship' ? 'ship' : ''}`;
-  const lastRoll = (s.gateLog || []).filter((e) => e.outcome === 'rolled_out').at(-1);
-  const shipped = st.tone === 'ship' || (st.tone === 'done' && lastRoll?.choice === 'variant');
-  const gi = $('gateImg'), art = `art/gate-${shipped ? 'cleared' : st.tone === 'refuse' || st.tone === 'done' ? 'blocked' : 'waiting'}.jpg`;
-  if (!gi.src.endsWith(art)) { gi.hidden = true; gi.src = art; }
   const big = $('bigAnswer');
   big.className = `big-answer ${st.tone === 'refuse' ? 'bad' : st.tone === 'ship' || st.tone === 'done' ? 'good' : ''}`;
   big.textContent = { refuse: `No. ${Subj()} is blocked.`, ship: 'Yes, once a person approves.', done: 'Decided.', wait: 'Not yet.' }[st.tone] || 'Not yet.';
+  if (g?.decision === 'error') big.textContent = 'Can’t check right now.';
+  const closed = st.tone === 'done';
+  $('decide').classList.toggle('closed', closed);
+  $('decideTitle').textContent = closed ? 'A person made the final call' : 'A person makes the final call';
   const icon = { pass: '✓', fail: '✕', wait: '…' };
   $('rules').innerHTML = g ? ruleItems(g).map((r) => `<li class="${r.status}"><span class="ic ${r.status}" aria-label="${r.status}">${icon[r.status] || ''}</span><div><div class="rt">${esc(r.t)}</div>${r.d ? `<div class="rd">${esc(r.d)}</div>` : ''}</div></li>`).join('') : '';
   const live = g && g.decision !== 'done' && g.decision !== 'error' && g.experiment && !s.readonly;
   $('approve').disabled = !live; // stays clickable when refused: the server refuses in code, on camera
   $('keep').disabled = !live;
   $('lockIcon').style.display = st.tone === 'ship' ? 'none' : '';
-  if (s.readonly) $('decideHint').textContent = `This is the read-only public demo, so the buttons are switched off. In the video, “${LEX.ship}” is refused by the server and “${LEX.keep}” ends the experiment.`;
+  if (closed) $('decideHint').textContent = 'This experiment is finished, so there is nothing left to decide. The decision is in the history below and in Flagsmith.';
+  else if (g?.decision === 'error') $('decideHint').textContent = 'Flagsmith can’t be reached, so nothing can be decided until it’s back. Spanlift retries every 15 seconds.';
+  else if (s.readonly) $('decideHint').textContent = `This is the read-only public demo, so the buttons are switched off. In the video, “${LEX.ship}” is refused by the server and “${LEX.keep}” ends the experiment.`;
   else if (st.tone === 'refuse') $('decideHint').innerHTML = `Try <b>“${LEX.ship}”</b> anyway: the server refuses it, not just this page. <b>“${LEX.keep}”</b> ends the experiment in Flagsmith, then Spanlift checks 25 brand-new shoppers to confirm.`;
   else $('decideHint').textContent = `Either choice ends the experiment in Flagsmith. Spanlift then checks 25 brand-new shoppers to confirm they get the chosen ${LEX.chosen}.`;
   const fh = s.health;
@@ -1024,10 +1422,10 @@ function render(s) {
   if (s.flag && s.flag !== FLAG) return; // a late message from the previous experiment
   $('live').classList.remove('off');
   $('liveText').innerHTML = s.replay
-    ? `<b>replay</b> · recorded from a real run, ${new Date(s.replay.recordedAt).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`
+    ? `<b>replay</b> · real run · ${new Date(s.replay.recordedAt).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`
     : `<b>live</b> · real ${LEX.things} streaming`;
   renderTabs(s);
-  $('roChip').hidden = !s.readonly;
+  $('roChip').hidden = !s.readonly || !!s.replay;
   $('roChip').textContent = s.replay ? 'read-only replay' : 'read-only public demo';
   const local = ['localhost', '127.0.0.1'].includes(location.hostname);
   const shop = (FLAG === 'assistant_model' ? s.assistantUrl : s.shopUrl) || (local ? `http://${location.hostname}:${LEX.port}` : null);
@@ -1046,6 +1444,7 @@ function render(s) {
   renderCompare(variants, liveEmpty && s.gate?.metrics?.length ? 'flagsmith' : 'live');
   histogram(live);
   river(s.feed || []);
+  ISO.update(s); mapStats(s); proof(s); race(variants);
   const key = JSON.stringify([FLAG, s.gate, s.gateLog, s.readonly, s.health]);
   if (key !== gateKey) { gateKey = key; renderAnswer(s); renderVerdict(s.gate); renderGate(s); }
   $('sinkState').textContent = `Bridge: ${fmt(s.spans)} trace spans read · ${fmt(s.sink?.sent || 0)} events sent to Flagsmith · ${fmt(s.sink?.rejected || 0)} rejected${s.sink?.queued ? ` · ${fmt(s.sink.queued)} events waiting for Flagsmith${s.sink.lastError ? ` (${esc(s.sink.lastError)})` : ''}` : ''}${s.sink?.dropped ? ` · ${fmt(s.sink.dropped)} dropped` : ''}`;
@@ -1061,13 +1460,13 @@ function renderTabs(s) {
   if (key === tabsKey) return;
   tabsKey = key;
   $('tabs').innerHTML = list.length < 2 ? '' : list.map((e) => `<button class="tab${e.flag === FLAG ? ' on' : ''}" type="button" role="tab" aria-selected="${e.flag === FLAG}" data-flag="${esc(e.flag)}">${esc(LEXICON[e.flag]?.tab || e.name)}<span class="tw ${e.decision}">${WORD[e.decision] || e.decision}</span></button>`).join('');
-  $('tabs').querySelectorAll('.tab').forEach((b) => (b.onclick = () => switchTo(b.dataset.flag)));
+  document.querySelectorAll('#tabs .tab').forEach((b) => (b.onclick = () => switchTo(b.dataset.flag)));
 }
 function switchTo(flag) {
   if (flag === FLAG) return;
   FLAG = flag; LEX = LEXICON[flag] || LEXICON.checkout_v2;
   params.set('flag', flag); history.replaceState(null, '', `?${params}`);
-  gateKey = ''; tabsKey = ''; seen.clear();
+  gateKey = ''; tabsKey = ''; logReset(); ISO.reset();
   document.querySelectorAll('.pill').forEach((p) => p.remove());
   ['f1', 'f2', 'checkouts'].forEach((id) => { const el = $(id); el._anim = null; el.dataset.v = 0; el.textContent = '0'; });
   $('gateMsg').textContent = '';
@@ -1081,26 +1480,28 @@ function latencyMetric() { return (S?.gate?.metrics || []).find((m) => isTime(m)
 const TOUR = [
   { title: 'What am I looking at?', kicker: 'Quick tour · about a minute',
     body: () => `${LEX.intro}${(S?.experiments || []).length > 1 ? '<br><br>Two experiments run at once. Switch between them with the <b>tabs at the top</b>.' : ''}<br><br>Use the arrow keys or the buttons below.` },
-  { target: '#answer', title: 'Start here: the answer',
+  { target: '#answerCore', title: 'Start here: the answer',
     body: () => `This sentence always tells you where things stand, in plain words. Right now: <b>${strip(story(S).h1)}</b><br><br>The switch is the gate: <b>red = blocked</b>, green = cleared, grey = still collecting evidence.` },
-  { target: '#flow', title: 'How it works, in 4 steps',
+  { target: '#mapFrame', title: 'The live map',
+    body: () => `Every ${LEX.thing} travels from the ${FLAG === 'assistant_model' ? 'assistant' : 'shop'} through Spanlift to its group, then on to Flagsmith as events. Each group shows its <b>last 16 ${LEX.things}</b>: <b>green</b> = fast, <b>amber</b> = slower than 1.5× a typical current one, <b>red</b> = failed.<br><br>The barrier on the right is the gate: down while it blocks, up when it clears.` },
+  { target: '#flow .flow', title: 'How it works, in 4 steps',
     body: () => `<b>1.</b> ${LEX.f1}; Flagsmith decides who gets ${LEX.nuSubj}.<br><b>2.</b> Spanlift reads the traces the ${LEX.app} already sends and measures every ${LEX.thing}.<br><b>3.</b> Flagsmith does the statistics.<br><b>4.</b> The gate applies the rules; a person makes the final call.<br><br>Click any step to jump to it.` },
-  { target: '#s1', title: () => `1 · Real ${LEX.things}, live`,
-    body: () => `Each moving pill is <b>one ${LEX.thing}</b>: <span class="sw" style="background:var(--control)"></span>violet = ${LEX.curName}, <span class="sw" style="background:var(--v2)"></span>amber = ${LEX.nuName}. The number is how long it took.<br><br>They become Flagsmith experiment events: <b>${fmt(S?.sink?.accepted || 0)} accepted, ${fmt(S?.sink?.rejected || 0)} rejected</b>. ${FLAG === 'assistant_model' ? 'The AI’s timings and token counts come from standard GenAI traces; Spanlift adds no code to the assistant.' : 'Nobody added tracking code to the shop.'}` },
-  { target: '#s2', title: () => `2 · ${cap(LEX.curShort)} vs ${LEX.nuShort}, side by side`,
+  { target: '#s1 .card', title: () => `1 · Real ${LEX.things}, live`,
+    body: () => `Each line is <b>one ${LEX.thing}</b> that Spanlift just turned into Flagsmith events: <span class="sw" style="background:var(--control)"></span>${LEX.curName}, <span class="sw" style="background:var(--v2)"></span>${LEX.nuName}. The time turns <b>green</b> when fast, <b>amber</b> when slow and <b>red</b> when it failed, the same as the map.<br><br>Flagsmith has accepted <b>${fmt(S?.sink?.accepted || 0)} events, ${fmt(S?.sink?.rejected || 0)} rejected</b>. ${FLAG === 'assistant_model' ? 'The AI’s timings come from standard GenAI traces; Spanlift adds no code to the assistant.' : 'Nobody added tracking code to the shop.'}` },
+  { target: '#s2 .card', title: () => `2 · ${cap(LEX.curShort)} vs ${LEX.nuShort}, side by side`,
     body: () => {
       const v = S?.flags?.[FLAG] || {}, c = v.control?.metrics?.[LEX.latency], n = v.v2?.metrics?.[LEX.latency];
       const line = c?.mean && n?.mean ? `An average ${LEX.thing} from ${LEX.nuName} takes <b>${ms(n.mean)}</b>, against <b>${ms(c.mean)}</b> from ${LEX.curName}.` : `The table fills in as ${LEX.things} arrive.`;
       return `${line}<br><br>In the chart, <b>further right means slower</b>. Hover over it to see what share of each group landed in each time range.`;
     } },
-  { target: '#s3', title: '3 · Flagsmith’s verdict',
+  { target: '#verdict', title: '3 · Flagsmith’s verdict',
     body: () => {
       const bad = (S?.gate?.metrics || []).find((x) => x.pViolates != null && x.pViolates >= (S.gate.rules?.guardrailBad ?? 0.95));
       const m = bad || latencyMetric();
       const ex = m?.ci ? `<br><br>Here: ${plainName(m).toLowerCase()} ${be(plainName(m))} <b>${change(m, m.lift)}</b>${bad ? ', and the whole bar sits on the worse side, so this is real, not bad luck.' : '.'}` : '';
       return `Flagsmith Experimentation turns the events into a verdict for each measure. The bar shows where the <b>real effect</b> most likely sits (95% sure). <b>Right = better, left = worse.</b>${ex}`;
     } },
-  { target: '#gateRules', title: '4 · The gate checks the rules',
+  { target: '#rules', title: '4 · The gate checks the rules',
     body: () => {
       const fail = ruleItems(S?.gate || {}).find((r) => r.status === 'fail');
       return `The experiment’s own goals become <b>hard rules, written in code</b>. Flagsmith records these goals but doesn’t enforce them when you roll out. Spanlift does, and <b>one red rule blocks the rollout</b>.${fail ? `<br><br>Red right now: <b>${esc(fail.t)}</b>. ${esc(fail.d)}` : ''}`;
@@ -1115,10 +1516,10 @@ const TOUR = [
 const tour = { i: -1, timer: 0 };
 function startTour(i = 0) {
   tour.i = Math.max(0, Math.min(TOUR.length - 1, i));
-  $('tour').classList.add('on');
+  $('tour').classList.add('on'); document.body.classList.add('touring');
   showStep();
 }
-function endTour() { $('tour').classList.remove('on'); tour.i = -1; localStorage.setItem('spanlift-tour', 'seen'); $('tourBtn').focus({ preventScroll: true }); }
+function endTour() { $('tour').classList.remove('on'); document.body.classList.remove('touring'); tour.i = -1; localStorage.setItem('spanlift-tour', 'seen'); $('tourBtn').focus({ preventScroll: true }); }
 function go(d) { const n = tour.i + d; if (n < 0) return; if (n >= TOUR.length) return endTour(); tour.i = n; showStep(); }
 function showStep() {
   const st = TOUR[tour.i];
@@ -1135,7 +1536,8 @@ function showStep() {
   if (t) {
     const r = t.getBoundingClientRect(), popH = pop.offsetHeight + 28;
     const room = innerHeight - r.height - popH;
-    const y = scrollY + r.top - (room > 40 ? room / 2 : 70);
+    const NAV = document.querySelector('.nav').offsetHeight + 14;
+    const y = scrollY + r.top - Math.max(NAV, room > 40 ? room / 2 : NAV);
     scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
   }
   placeTour();
@@ -1200,7 +1602,7 @@ async function playReplay() {
   let i = 0;
   const step = () => {
     if (flag !== FLAG) return;
-    if (i === 0) { seen.clear(); document.querySelectorAll('.pill').forEach((p) => p.remove()); }
+    if (i === 0) { logReset(); ISO.reset(); }
     boot({ ...rec.frames[i], readonly: true, replay: { recordedAt: rec.recordedAt } });
     i = (i + 1) % rec.frames.length;
   };
@@ -1216,8 +1618,6 @@ function connect() {
   es.onerror = () => { $('live').classList.add('off'); $('liveText').textContent = 'reconnecting…'; };
 }
 applyLex();
-// Illustrations: each band switches to its art once the file loads; until then it keeps the CSS-only look.
-for (const [id, file] of [['sky', 'hero.jpg'], ['band', 'how-bg.jpg'], ['night', 'footer.jpg']]) { const i = new Image(); i.onload = () => $(id).classList.add('has-art'); i.src = `art/${file}`; }
 if (!REPLAY) fetch(`/api/state?flag=${FLAG}`).then((r) => r.json()).then(boot).catch(() => {});
 // ?snapshot renders one state without the live stream (for screenshots).
 if (!params.has('snapshot')) connect();

@@ -136,13 +136,26 @@ function askSpan(req, res) {
   });
 }
 
+// Where "View in the shop" links go. Empty means the page uses this host on port 8080.
+const SHOP_URL = String(process.env.SHOP_URL || '').replace(/["<>]/g, '');
+// Product photos: the OpenTelemetry Demo's own, resized (public/img).
+const IMG = /^\/img\/([A-Za-z0-9_-]+\.jpg)$/;
+
 http.createServer(async (req, res) => {
   const url = req.url.split('?')[0];
   if (req.method === 'POST' && url === '/api/ask') return askSpan(req, res);
-  if (req.method === 'GET' && url === '/api/products') return send(res, 200, catalog.map(({ id, name, price }) => ({ id, name, price })));
+  if (req.method === 'GET' && url === '/api/products') return send(res, 200, catalog);
   if (req.method === 'GET' && url === '/healthz') return res.writeHead(200).end('ok');
   if (req.method === 'GET' && (url === '/' || url === '/index.html')) {
-    return res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(readFileSync(page));
+    const html = readFileSync(page, 'utf8').replace('%SHOP_URL%', SHOP_URL);
+    return res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' }).end(html);
+  }
+  const img = req.method === 'GET' && url.match(IMG);
+  if (img) {
+    try {
+      const buf = readFileSync(new URL(`./public/img/${img[1]}`, import.meta.url));
+      return res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=86400' }).end(buf);
+    } catch { /* fall through to 404 */ }
   }
   res.writeHead(404).end();
 }).listen(PORT, () => console.log(`assistant on :${PORT} · control=${MODELS.control} v2=${MODELS.v2} · flag ${experiments ? 'from Flagsmith' : 'off'}`));

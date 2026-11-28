@@ -140,7 +140,7 @@ const api = http.createServer(async (req, res) => {
   } else if (req.url === '/api/stream') {
     res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive' });
     clients.set(res, flag);
-    req.on('close', () => clients.delete(res));
+    res.on('close', () => clients.delete(res));
   } else if (req.url === '/' || req.url === '/index.html') {
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(readFileSync(consolePath));
   } else if (/^\/art\/[a-z0-9-]+\.(jpe?g|png|webp)$/.test(req.url)) {

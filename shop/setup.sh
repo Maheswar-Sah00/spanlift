@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Makes sure otel-demo/ holds the OpenTelemetry Demo at a pinned commit with Spanlift's
-# checkout patch applied (Flagsmith OpenFeature provider + the checkout_v2 experiment).
+# checkout patch applied (Flagsmith OpenFeature provider + the checkout_v2 experiment)
+# and the storefront patch (restyled shop UI).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 DEMO_COMMIT=d22825002e48923e451edcc37a965a7db9b50f32
@@ -23,4 +24,11 @@ if git apply --check ../shop/checkout.patch 2>/dev/null; then
   echo "Applied shop/checkout.patch"
 else
   echo "Patch already applied (or the demo moved); skipping"
+fi
+# The restyled storefront (UI only: same API routes, session and checkout calls).
+if git apply --check ../shop/storefront.patch 2>/dev/null; then
+  git apply ../shop/storefront.patch
+  echo "Applied shop/storefront.patch"
+else
+  echo "Storefront patch already applied (or the demo moved); skipping"
 fi

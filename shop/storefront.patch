@@ -1,0 +1,4351 @@
+diff --git a/src/frontend/Dockerfile b/src/frontend/Dockerfile
+index 73175b7..bd0a73c 100644
+--- a/src/frontend/Dockerfile
++++ b/src/frontend/Dockerfile
+@@ -1,5 +1,6 @@
+ # Copyright The OpenTelemetry Authors
+ # SPDX-License-Identifier: Apache-2.0
++# Modified by Spanlift (2026): skip the Cypress binary download (tests are not run in this image).
+ 
+ FROM docker.io/library/node:26.13.0-slim@sha256:5adad64f9a1fca2d51972caa65983634c8a774eb300d72b20f7f2a0f60368072 AS builder
+ 
+@@ -8,6 +9,7 @@ WORKDIR /app
+ COPY ./src/frontend/package.json package.json
+ COPY ./src/frontend/package-lock.json package-lock.json
+ 
++ENV CYPRESS_INSTALL_BINARY=0
+ RUN npm ci
+ 
+ COPY ./src/frontend/components/ components/
+diff --git a/src/frontend/components/Ad/Ad.styled.ts b/src/frontend/components/Ad/Ad.styled.ts
+index 2940e58..ab5c297 100644
+--- a/src/frontend/components/Ad/Ad.styled.ts
++++ b/src/frontend/components/Ad/Ad.styled.ts
+@@ -1,24 +1,63 @@
+ // Copyright The OpenTelemetry Authors
+ // SPDX-License-Identifier: Apache-2.0
++// Modified by Spanlift (2026): readable deal card.
+ 
+ import styled from 'styled-components';
++import { monoLabel } from '../../styles/Label';
+ import RouterLink from 'next/link';
+ 
+-export const Ad = styled.section`
+-  position: relative;
+-  background-color: ${({ theme }) => theme.colors.otelYellow};
+-  font-size: ${({ theme }) => theme.sizes.dMedium};
+-  text-align: center;
+-  padding: 48px;
+-
+-  * {
+-    color: ${({ theme }) => theme.colors.white};
+-    margin: 0;
+-    cursor: pointer;
++export const Ad = styled.section<{ $empty?: boolean }>`
++  width: 100%;
++  max-width: ${({ theme }) => theme.layout.maxWidth};
++  margin: 8px auto 0;
++  padding: 0 16px;
++  ${({ $empty }) => $empty && 'display: none;'}
++
++  ${({ theme }) => theme.breakpoints.desktop} {
++    padding: 0 32px;
+   }
+ `;
+ 
+ export const Link = styled(RouterLink)`
+-  color: black;
++  display: flex;
++  align-items: center;
++  gap: 14px;
++  padding: 18px 20px;
++  border-radius: ${({ theme }) => theme.radii.card};
++  background: var(--panel);
++  border: 1px solid var(--line);
+   text-decoration: none;
++  transition: border-color 0.15s ease;
++
++  &:hover {
++    border-color: var(--line2);
++  }
++`;
++
++export const Tag = styled.span`
++  flex: none;
++  padding: 4px 7px;
++  border: 1px solid var(--line2);
++  border-radius: 4px;
++  ${monoLabel}
++  font-size: 10.5px;
++  color: var(--ink);
++`;
++
++export const Text = styled.p`
++  margin: 0;
++  font-size: 15px;
++  font-weight: 500;
++  letter-spacing: -0.015em;
++  color: var(--ink);
++
++  ${({ theme }) => theme.breakpoints.desktop} {
++    font-size: 16px;
++  }
++`;
++
++export const Arrow = styled.span`
++  margin-left: auto;
++  font-size: 16px;
++  color: var(--muted);
+ `;
+diff --git a/src/frontend/components/Ad/Ad.tsx b/src/frontend/components/Ad/Ad.tsx
+index 8b665f3..443ae14 100644
+--- a/src/frontend/components/Ad/Ad.tsx
++++ b/src/frontend/components/Ad/Ad.tsx
+@@ -1,5 +1,6 @@
+ // Copyright The OpenTelemetry Authors
+ // SPDX-License-Identifier: Apache-2.0
++// Modified by Spanlift (2026): readable deal card instead of white text on yellow.
+ 
+ import { CypressFields } from '../../utils/enums/CypressFields';
+ import { useAd } from '../../providers/Ad.provider';
+@@ -10,10 +11,16 @@ const Ad = () => {
+   // eslint-disable-next-line react-hooks/purity -- a different ad on every render is intended
+   const { text, redirectUrl } = adList[Math.floor(Math.random() * adList.length)] || { text: '', redirectUrl: '' };
+ 
++  if (!text) {
++    return <S.Ad data-cy={CypressFields.Ad} $empty />;
++  }
++
+   return (
+     <S.Ad data-cy={CypressFields.Ad}>
+       <S.Link href={redirectUrl}>
+-        <p>{text}</p>
++        <S.Tag>Deal</S.Tag>
++        <S.Text>{text}</S.Text>
++        <S.Arrow aria-hidden="true">→</S.Arrow>
+       </S.Link>
+     </S.Ad>
+   );
+diff --git a/src/frontend/components/AskAssistant/AskAssistant.styled.ts b/src/frontend/components/AskAssistant/AskAssistant.styled.ts
+new file mode 100644
+index 0000000..74b7d28
+--- /dev/null
++++ b/src/frontend/components/AskAssistant/AskAssistant.styled.ts
+@@ -0,0 +1,74 @@
++// Copyright The OpenTelemetry Authors
++// SPDX-License-Identifier: Apache-2.0
++// Added by Spanlift (2026).
++
++import styled from 'styled-components';
++import { monoLabel } from '../../styles/Label';
++
++export const NavLink = styled.a`
++  display: inline-flex;
++  align-items: center;
++  gap: 7px;
++  height: 36px;
++  padding: 0 12px;
++  border: 1px solid var(--line2);
++  border-radius: 7px;
++  background: var(--btn2);
++  color: var(--btn2-fg);
++  text-decoration: none;
++  font: 500 14px/1 var(--font);
++  white-space: nowrap;
++  transition: border-color 0.2s ease;
++
++  &:hover {
++    border-color: var(--muted);
++  }
++`;
++
++export const Mark = styled.span`
++  flex: none;
++  display: grid;
++  place-items: center;
++  width: 38px;
++  height: 38px;
++  border-radius: 8px;
++  border: 1px solid var(--line);
++  background: var(--surface);
++  color: var(--ink);
++`;
++
++export const Pill = styled.a`
++  display: flex;
++  align-items: center;
++  gap: 14px;
++  padding: 12px 16px 12px 12px;
++  border: 1px solid var(--line);
++  border-radius: 10px;
++  background: var(--panel);
++  text-decoration: none;
++  transition: border-color 0.2s ease;
++
++  &:hover {
++    border-color: var(--line2);
++  }
++`;
++
++export const PillKicker = styled.span`
++  display: block;
++  margin-bottom: 3px;
++  ${monoLabel}
++  font-size: 10.5px;
++`;
++
++export const PillTitle = styled.span`
++  display: block;
++  font-weight: 500;
++  font-size: 15px;
++  color: var(--ink);
++`;
++
++export const Arrow = styled.span`
++  margin-left: auto;
++  font-size: 16px;
++  color: var(--muted);
++`;
+diff --git a/src/frontend/components/AskAssistant/AskAssistant.tsx b/src/frontend/components/AskAssistant/AskAssistant.tsx
+new file mode 100644
+index 0000000..cfdd9a4
+--- /dev/null
++++ b/src/frontend/components/AskAssistant/AskAssistant.tsx
+@@ -0,0 +1,61 @@
++// Copyright The OpenTelemetry Authors
++// SPDX-License-Identifier: Apache-2.0
++// Added by Spanlift (2026): links the storefront to the shop's AI product assistant (shop/assistant in the Spanlift repo).
++
++import useClientValue from '../../utils/hooks/useClientValue';
++import { useTheme, withTheme } from '../ThemeToggle';
++import * as S from './AskAssistant.styled';
++
++// The assistant runs next to the shop. Set ASSISTANT_URL on the frontend to point elsewhere;
++// otherwise it is this host on port 7088 (the port Spanlift's compose override publishes).
++// The link carries ?theme= so the assistant opens in the shop's theme.
++export const useAssistantUrl = (productId?: string) => {
++  const theme = useTheme();
++  const base = useClientValue(() => {
++    const configured = window.ENV?.NEXT_PUBLIC_ASSISTANT_URL || '';
++    return (configured || `${window.location.protocol}//${window.location.hostname}:7088`).replace(/\/$/, '');
++  }, '');
++  if (!base) return '';
++  return withTheme(productId ? `${base}/?product=${encodeURIComponent(productId)}` : `${base}/`, theme);
++};
++
++export const AssistantMark = ({ size = 16 }: { size?: number }) => (
++  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
++    <path d="M12 3.5l1.7 4.6 4.8 1.9-4.8 1.9L12 16.5l-1.7-4.6L5.5 10l4.8-1.9z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
++    <path d="M18.5 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z" fill="currentColor" />
++  </svg>
++);
++
++interface IProps {
++  productId?: string;
++  label?: string;
++  variant?: 'pill' | 'nav';
++}
++
++const AskAssistant = ({ productId, label = 'Ask about this product', variant = 'pill' }: IProps) => {
++  const href = useAssistantUrl(productId);
++
++  if (variant === 'nav') {
++    return (
++      <S.NavLink href={href || undefined} title="Ask the shop assistant">
++        <AssistantMark />
++        <span>Ask an expert</span>
++      </S.NavLink>
++    );
++  }
++
++  return (
++    <S.Pill href={href || undefined}>
++      <S.Mark>
++        <AssistantMark size={18} />
++      </S.Mark>
++      <span>
++        <S.PillKicker>AI assistant</S.PillKicker>
++        <S.PillTitle>{label}</S.PillTitle>
++      </span>
++      <S.Arrow aria-hidden="true">→</S.Arrow>
++    </S.Pill>
++  );
++};
++
++export default AskAssistant;
+diff --git a/src/frontend/components/AskAssistant/index.ts b/src/frontend/components/AskAssistant/index.ts
+new file mode 100644
+index 0000000..017553d
+--- /dev/null
++++ b/src/frontend/components/AskAssistant/index.ts
+@@ -0,0 +1,5 @@
++// Copyright The OpenTelemetry Authors
++// SPDX-License-Identifier: Apache-2.0
++// Added by Spanlift (2026).
++
++export { default, useAssistantUrl } from './AskAssistant';
+diff --git a/src/frontend/components/Banner/Banner.styled.ts b/src/frontend/components/Banner/Banner.styled.ts
+index 6aa7d62..66de627 100644
+--- a/src/frontend/components/Banner/Banner.styled.ts
++++ b/src/frontend/components/Banner/Banner.styled.ts
+@@ -1,59 +1,128 @@
+ // Copyright The OpenTelemetry Authors
+ // SPDX-License-Identifier: Apache-2.0
++// Modified by Spanlift (2026): Spanlift-style hero; short photo on phones so products show sooner.
+ 
+ import styled from 'styled-components';
+ import Button from '../Button';
++import { monoLabel } from '../../styles/Label';
+ 
+-export const Banner = styled.div`
++export const Banner = styled.section`
++  border-bottom: 1px solid var(--line);
++`;
++
++export const Inner = styled.div`
+   display: flex;
+   flex-direction: column;
++  gap: 26px;
++  max-width: ${({ theme }) => theme.layout.maxWidth};
++  margin: 0 auto;
++  padding: 28px 16px 32px;
++
++  ${({ theme }) => theme.breakpoints.desktop} {
++    flex-direction: row;
++    align-items: center;
++    gap: 56px;
++    padding: 72px 32px 80px;
++  }
++`;
++
++export const Frame = styled.div`
++  padding: 10px;
++  border-radius: 14px;
++  background: var(--frame);
+ 
+   ${({ theme }) => theme.breakpoints.desktop} {
+-    flex-direction: row-reverse;
+-    padding-bottom: 38px;
+-    background: ${({ theme }) => theme.colors.backgroundGray};
++    padding: 14px;
++    border-radius: 18px;
+   }
+ `;
+ 
+ export const BannerImg = styled.img.attrs({
+   src: '/images/Banner.png',
+ })`
++  display: block;
+   width: 100%;
+-  height: auto;
++  height: 190px;
++  object-fit: cover;
++  object-position: 60% 35%;
++  border-radius: 8px;
++
++  ${({ theme }) => theme.breakpoints.desktop} {
++    height: 400px;
++    border-radius: 10px;
++  }
+ `;
+ 
+ export const ImageContainer = styled.div`
+   ${({ theme }) => theme.breakpoints.desktop} {
+-    min-width: 50%;
++    flex: 1 1 52%;
++    min-width: 0;
+   }
+ `;
+ 
+ export const TextContainer = styled.div`
+-  padding: 20px;
++  animation: rise 0.5s var(--ease) both;
+ 
+   ${({ theme }) => theme.breakpoints.desktop} {
+-    display: flex;
+-    flex-direction: column;
+-    justify-content: center;
+-    align-items: start;
+-    width: 50%;
+-    padding: 100px 160px 100px 100px;
++    flex: 1 1 48%;
+   }
+ `;
+ 
++export const Eyebrow = styled.p`
++  margin: 0 0 18px;
++  ${monoLabel}
++`;
++
+ export const Title = styled.h1`
+-  font-size: ${({ theme }) => theme.sizes.mxLarge};
+-  font-weight: ${({ theme }) => theme.fonts.bold};
++  margin: 0;
++  font-size: 38px;
++  line-height: 1.04;
++  letter-spacing: -0.045em;
+ 
+   ${({ theme }) => theme.breakpoints.desktop} {
+-    font-size: ${({ theme }) => theme.sizes.dxLarge};
++    font-size: 60px;
+   }
+ `;
+ 
+-export const GoShoppingButton = styled(Button)`
+-  width: 100%;
++export const Lead = styled.p`
++  margin: 16px 0 26px;
++  font-size: 16px;
++  color: var(--muted);
++  max-width: 420px;
+ 
+   ${({ theme }) => theme.breakpoints.desktop} {
+-    width: auto;
++    font-size: 18px;
++    margin: 20px 0 32px;
++  }
++`;
++
++export const Actions = styled.div`
++  display: flex;
++  align-items: center;
++  gap: 10px;
++
++  > a:first-child {
++    display: block;
++  }
++`;
++
++export const GoShoppingButton = styled(Button)``;
++
++export const SecondaryLink = styled.a`
++  display: inline-flex;
++  align-items: center;
++  height: 46px;
++  padding: 0 18px;
++  border: 1px solid var(--line2);
++  border-radius: 7px;
++  background: var(--btn2);
++  color: var(--btn2-fg);
++  font: 500 14.5px/1 var(--font);
++  text-decoration: none;
++  white-space: nowrap;
++  transition: border-color 0.2s ease;
++
++  &:hover {
++    border-color: var(--muted);
+   }
+ `;
+diff --git a/src/frontend/components/Banner/Banner.tsx b/src/frontend/components/Banner/Banner.tsx
+index f2d75e2..44863cb 100644
+--- a/src/frontend/components/Banner/Banner.tsx
++++ b/src/frontend/components/Banner/Banner.tsx
+@@ -1,19 +1,34 @@
+ // Copyright The OpenTelemetry Authors
+ // SPDX-License-Identifier: Apache-2.0
++// Modified by Spanlift (2026): Spanlift-style hero: label, headline, two actions, photo in the gradient frame.
+ 
+ import Link from 'next/link';
++import { useAssistantUrl } from '../AskAssistant';
+ import * as S from './Banner.styled';
+ 
+ const Banner = () => {
++  const assistantUrl = useAssistantUrl();
++
+   return (
+     <S.Banner>
+-      <S.ImageContainer>
+-        <S.BannerImg />
+-      </S.ImageContainer>
+-      <S.TextContainer>
+-        <S.Title>The best telescopes to see the world closer</S.Title>
+-        <Link href="#hot-products"><S.GoShoppingButton>Go Shopping</S.GoShoppingButton></Link>
+-      </S.TextContainer>
++      <S.Inner>
++        <S.TextContainer>
++          <S.Eyebrow>Astronomy Shop · telescopes, binoculars, accessories</S.Eyebrow>
++          <S.Title>The best telescopes to see the world closer.</S.Title>
++          <S.Lead>From your first refractor to the kit that keeps it sharp.</S.Lead>
++          <S.Actions>
++            <Link href="#hot-products">
++              <S.GoShoppingButton>Go Shopping</S.GoShoppingButton>
++            </Link>
++            <S.SecondaryLink href={assistantUrl || undefined}>Ask an expert →</S.SecondaryLink>
++          </S.Actions>
++        </S.TextContainer>
++        <S.ImageContainer>
++          <S.Frame>
++            <S.BannerImg alt="A child looking through a telescope" />
++          </S.Frame>
++        </S.ImageContainer>
++      </S.Inner>
+     </S.Banner>
+   );
+ };
+diff --git a/src/frontend/components/Button/Button.tsx b/src/frontend/components/Button/Button.tsx
+index 0807750..81e6348 100644
+--- a/src/frontend/components/Button/Button.tsx
++++ b/src/frontend/components/Button/Button.tsx
+@@ -1,35 +1,66 @@
+ // Copyright The OpenTelemetry Authors
+ // SPDX-License-Identifier: Apache-2.0
++// Modified by Spanlift (2026): Spanlift buttons (black/white, 7px radius) with hover and disabled states.
+ 
+ import styled, { css } from 'styled-components';
+ 
+ const Button = styled.button<{ $type?: 'primary' | 'secondary' | 'link' }>`
+-  background-color: #5262a8;
+-  color: white;
+-  display: inline-block;
+-  border: solid 1px #5262a8;
+-  padding: 8px 16px;
+-  outline: none;
+-  font-weight: 700;
+-  font-size: 20px;
+-  line-height: 27px;
+-  border-radius: 10px;
+-  height: 62px;
++  display: inline-flex;
++  align-items: center;
++  justify-content: center;
++  gap: 8px;
++  background-color: var(--btn);
++  color: var(--btn-fg);
++  border: solid 1px var(--btn);
++  padding: 0 18px;
++  height: 46px;
++  font: 500 14.5px/1 var(--font);
++  letter-spacing: -0.005em;
++  border-radius: 7px;
+   cursor: pointer;
++  white-space: nowrap;
++  transition: opacity 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, transform 0.15s var(--ease);
++
++  &:hover:not(:disabled) {
++    opacity: 0.88;
++  }
++
++  &:active:not(:disabled) {
++    transform: scale(0.99);
++  }
++
++  &:disabled {
++    opacity: 0.5;
++    cursor: default;
++  }
+ 
+   ${({ $type = 'primary' }) =>
+     $type === 'secondary' &&
+     css`
+-      background: none;
+-      color: #5262a8;
++      background: var(--btn2);
++      color: var(--btn2-fg);
++      border-color: var(--line2);
++
++      &:hover:not(:disabled) {
++        opacity: 1;
++        border-color: var(--muted);
++      }
+     `};
+ 
+   ${({ $type = 'primary' }) =>
+     $type === 'link' &&
+     css`
+       background: none;
+-      color: #5262a8;
++      color: var(--ink);
+       border: none;
++      height: auto;
++      padding: 4px 0;
++
++      &:hover:not(:disabled) {
++        opacity: 1;
++        text-decoration: underline;
++        text-underline-offset: 3px;
++      }
+     `};
+ `;
+ 
+diff --git a/src/frontend/components/Cart/CartDetail.tsx b/src/frontend/components/Cart/CartDetail.tsx
+index 4d777e4..1838a06 100644
+--- a/src/frontend/components/Cart/CartDetail.tsx
++++ b/src/frontend/components/Cart/CartDetail.tsx
+@@ -1,5 +1,6 @@
+ // Copyright The OpenTelemetry Authors
+ // SPDX-License-Identifier: Apache-2.0
++// Modified by Spanlift (2026): two-column cart layout.
+ 
+ import { useRouter } from 'next/router';
+ import { useCallback } from 'react';
+@@ -64,7 +65,7 @@ const CartDetail = () => {
+ 
+   return (
+     <S.Container>
+-      <div>
++      <S.ItemsColumn>
+         <S.Header>
+           <S.CarTitle>Shopping Cart</S.CarTitle>
+           <S.EmptyCartButton onClick={emptyCart} $type="link">
+@@ -72,7 +73,7 @@ const CartDetail = () => {
+           </S.EmptyCartButton>
+         </S.Header>
+         <CartItems productList={items} />
+-      </div>
++      </S.ItemsColumn>
+       <CheckoutForm onSubmit={onPlaceOrder} />
+     </S.Container>
+   );
+diff --git a/src/frontend/components/Cart/EmptyCart.tsx b/src/frontend/components/Cart/EmptyCart.tsx
+index 70f403f..9d13681 100644
+--- a/src/frontend/components/Cart/EmptyCart.tsx
++++ b/src/frontend/components/Cart/EmptyCart.tsx
+@@ -1,19 +1,24 @@
+ // Copyright The OpenTelemetry Authors
+ // SPDX-License-Identifier: Apache-2.0
++// Modified by Spanlift (2026): restyled empty state.
+ 
+ import Link from 'next/link';
+ import Button from '../Button';
++import { ShopMark } from '../Header/Header';
+ import * as S from '../../styles/Cart.styled';
+ 
+ const EmptyCart = () => {
+   return (
+     <S.EmptyCartContainer>
++      <S.EmptyIcon aria-hidden="true">
++        <ShopMark size={24} />
++      </S.EmptyIcon>
+       <S.Title>Your shopping cart is empty!</S.Title>
+       <S.Subtitle>Items you add to your shopping cart will appear here.</S.Subtitle>
+ 
+       <S.ButtonContainer>
+-        <Link href="/">
+-          <Button type="submit">Continue Shopping</Button>
++        <Link href="/#hot-products">
++          <Button type="button">Continue Shopping</Button>
+         </Link>
+       </S.ButtonContainer>
+     </S.EmptyCartContainer>
+diff --git a/src/frontend/components/CartDropdown/CartDropdown.styled.ts b/src/frontend/components/CartDropdown/CartDropdown.styled.ts
+index 74e0d1c..b9a5da6 100644
+--- a/src/frontend/components/CartDropdown/CartDropdown.styled.ts
++++ b/src/frontend/components/CartDropdown/CartDropdown.styled.ts
+@@ -1,122 +1,150 @@
+ // Copyright The OpenTelemetry Authors
+ // SPDX-License-Identifier: Apache-2.0
++// Modified by Spanlift (2026): full-height sheet on phones, popover card on wider screens.
+ 
+ import Image from 'next/image';
+ import styled from 'styled-components';
++import { monoLabel } from '../../styles/Label';
+ import Button from '../Button';
+ 
+ export const CartDropdown = styled.div`
+   position: fixed;
+-  top: 0;
+-  right: 0;
+-  width: 100%;
+-  height: 100%;
+-  max-height: 100%;
+-  padding: 5px;
++  inset: 0;
+   display: flex;
+   flex-direction: column;
+-  align-items: center;
+-  gap: 24px;
+-  background: ${({ theme }) => theme.colors.white};
++  background: ${({ theme }) => theme.colors.paper};
+   z-index: 1000;
+-  border-radius: 5px;
+-  box-shadow: 0 2px 2px 0 rgb(0 0 0 / 14%), 0 3px 1px -2px rgb(0 0 0 / 12%), 0 1px 5px 0 rgb(0 0 0 / 20%);
++  animation: rise 0.18s ease-out;
+ 
+   ${({ theme }) => theme.breakpoints.desktop} {
+     position: absolute;
++    inset: auto;
++    top: calc(100% + 8px);
++    right: max(16px, calc((100vw - ${({ theme }) => theme.layout.maxWidth}) / 2 + 32px));
+     width: 400px;
+-    top: 95px;
+-    right: 17px;
+-    max-height: 600px;
++    max-height: min(600px, calc(100vh - 100px));
++    border: 1px solid ${({ theme }) => theme.colors.line};
++    border-radius: ${({ theme }) => theme.radii.card};
++    box-shadow: ${({ theme }) => theme.shadows.pop};
++    overflow: hidden;
+   }
+ `;
+ 
++export const Header = styled.div`
++  display: flex;
++  align-items: center;
++  justify-content: space-between;
++  gap: 12px;
++  padding: 16px 16px 12px 20px;
++  border-bottom: 1px solid ${({ theme }) => theme.colors.line};
++`;
++
+ export const Title = styled.h5`
++  display: flex;
++  align-items: baseline;
++  gap: 10px;
+   margin: 0px;
+-  font-size: ${({ theme }) => theme.sizes.mxLarge};
++  font-size: 20px;
++`;
+ 
+-  ${({ theme }) => theme.breakpoints.desktop} {
+-    font-size: ${({ theme }) => theme.sizes.dLarge};
+-  }
++export const Count = styled.span`
++  ${monoLabel}
++  font-size: 10.5px;
+ `;
+ 
+-export const ItemList = styled.div`
+-  ${({ theme }) => theme.breakpoints.desktop} {
+-    max-height: 450px;
+-    overflow-y: auto;
++export const Close = styled.button`
++  width: 34px;
++  height: 34px;
++  border-radius: 7px;
++  border: 1px solid ${({ theme }) => theme.colors.line2};
++  background: ${({ theme }) => theme.colors.paper};
++  font-size: 20px;
++  line-height: 1;
++  color: var(--ink);
++  cursor: pointer;
++
++  &:hover {
++    background: ${({ theme }) => theme.colors.canvas};
+   }
+ `;
+ 
++export const ContentWrapper = styled.div`
++  flex: 1;
++  min-height: 0;
++  overflow-y: auto;
++  padding: 0 20px;
++`;
++
++export const ItemList = styled.div``;
++
+ export const Item = styled.div`
+   display: grid;
+-  grid-template-columns: 29% 59%;
+-  gap: 2%;
+-  padding: 25px 0;
+-  border-bottom: 1px solid ${({ theme }) => theme.colors.textLightGray};
++  grid-template-columns: 64px 1fr;
++  gap: 14px;
++  align-items: center;
++  padding: 14px 0;
++  border-bottom: 1px solid ${({ theme }) => theme.colors.line};
++
++  &:last-child {
++    border-bottom: 0;
++  }
+ `;
+ 
+ export const ItemImage = styled(Image).attrs({
+-  width: '80',
+-  height: '80',
++  width: '64',
++  height: '64',
+ })`
+-  border-radius: 5px;
++  border-radius: 8px;
+   object-fit: contain;
++  background: #fff;
++  border: 1px solid var(--line);
+ `;
+ 
+ export const ItemName = styled.p`
+   margin: 0px;
+-  font-size: ${({ theme }) => theme.sizes.mLarge};
+-  font-weight: ${({ theme }) => theme.fonts.regular};
++  font-size: 15px;
++  font-weight: 500;
++  letter-spacing: -0.015em;
++  line-height: 1.3;
++  color: var(--ink);
+ `;
+ 
+ export const ItemDetails = styled.div<{ $fullWidth?: boolean }>`
+   display: flex;
+   flex-direction: column;
+-  gap: 5px;
++  gap: 4px;
+   ${({ $fullWidth }) => $fullWidth && 'grid-column: 1 / -1;'}
+ `;
+ 
+-export const ItemQuantity = styled(ItemName)`
+-  font-size: ${({ theme }) => theme.sizes.mMedium};
++export const ItemMeta = styled.div`
++  display: flex;
++  align-items: center;
++  gap: 10px;
++  font: 400 13px/1.3 var(--mono);
++  color: var(--text);
+ `;
+ 
+-export const CartButton = styled(Button)``;
++export const ItemQuantity = styled.span`
++  color: var(--muted);
++`;
+ 
+-export const ContentWrapper = styled.div`
+-  width: 100%;
+-  overflow-y: auto;
+-  flex: 1;
+-  min-height: 0;
++export const Footer = styled.div`
++  padding: 14px 20px 18px;
++  padding-bottom: max(18px, env(safe-area-inset-bottom));
++  border-top: 1px solid ${({ theme }) => theme.colors.line};
+ 
+-  ${({ theme }) => theme.breakpoints.desktop} {
+-    overflow-y: visible;
+-    flex: 0 1 auto;
+-    min-height: auto;
++  a {
++    display: block;
+   }
+ `;
+ 
+-export const Header = styled.div`
+-  display: flex;
+-  justify-content: center;
+-  align-items: center;
++export const CartButton = styled(Button)`
+   width: 100%;
+-
+-  span {
+-    position: absolute;
+-    right: 25px;
+-  }
+-
+-  ${({ theme }) => theme.breakpoints.desktop} {
+-    span {
+-      display: none;
+-    }
+-  }
+ `;
+ 
+-export const EmptyCart = styled.h3`
+-  margin: 0;
+-  margin-top: 25px;
+-  font-size: ${({ theme }) => theme.sizes.mLarge};
+-  color: ${({ theme }) => theme.colors.textLightGray};
++export const EmptyCart = styled.p`
++  margin: 28px 0;
++  font-size: 15px;
++  color: ${({ theme }) => theme.colors.muted};
+   text-align: center;
+ `;
+diff --git a/src/frontend/components/CartDropdown/CartDropdown.tsx b/src/frontend/components/CartDropdown/CartDropdown.tsx
+index e3e4480..d79286e 100644
+--- a/src/frontend/components/CartDropdown/CartDropdown.tsx
++++ b/src/frontend/components/CartDropdown/CartDropdown.tsx
+@@ -1,5 +1,6 @@
+ // Copyright The OpenTelemetry Authors
+ // SPDX-License-Identifier: Apache-2.0
++// Modified by Spanlift (2026): cart drawer with a close button, Escape to close and a clear next step.
+ 
+ import Link from 'next/link';
+ import { useEffect, useRef } from 'react';
+@@ -23,41 +24,62 @@ const CartDropdown = ({ productList, isOpen, onClose }: IProps) => {
+         onClose();
+       }
+     };
+-    // Bind the event listener
++    const handleKey = (event: KeyboardEvent) => {
++      if (event.key === 'Escape') onClose();
++    };
++    // Bind the event listeners
+     document.addEventListener('mousedown', handleClickOutside);
++    document.addEventListener('keydown', handleKey);
+ 
+     return () => {
+-      // Unbind the event listener on clean up
++      // Unbind the event listeners on clean up
+       document.removeEventListener('mousedown', handleClickOutside);
++      document.removeEventListener('keydown', handleKey);
+     };
+   }, [ref, onClose]);
+ 
++  const count = productList.reduce((acc, { quantity }) => acc + quantity, 0);
++
+   return isOpen ? (
+-    <S.CartDropdown ref={ref} data-cy={CypressFields.CartDropdown}>
++    <S.CartDropdown ref={ref} data-cy={CypressFields.CartDropdown} role="dialog" aria-label="Shopping cart">
++      <S.Header>
++        <S.Title>
++          Your cart{!!count && <S.Count>{count} item{count === 1 ? '' : 's'}</S.Count>}
++        </S.Title>
++        <S.Close type="button" onClick={onClose} aria-label="Close cart">
++          ×
++        </S.Close>
++      </S.Header>
+       <S.ContentWrapper>
+-        <S.Header>
+-          <S.Title>Shopping Cart</S.Title>
+-          <span onClick={onClose}>Close</span>
+-        </S.Header>
+         <S.ItemList>
+-          {!productList.length && <S.EmptyCart>Your shopping cart is empty</S.EmptyCart>}
++          {!productList.length && <S.EmptyCart>Your cart is empty. Find something for a clear night.</S.EmptyCart>}
+           {productList.map(
+             ({ quantity, product: { name, picture, id, priceUsd = { nanos: 0, currencyCode: 'USD', units: 0 } } }) => (
+               <S.Item key={id} data-cy={CypressFields.CartDropdownItem}>
+                 {picture && <S.ItemImage src={'/images/products/' + picture} alt={name} />}
+                 <S.ItemDetails $fullWidth={!picture}>
+                   <S.ItemName>{name}</S.ItemName>
+-                  <ProductPrice price={priceUsd} />
+-                  <S.ItemQuantity>Quantity: {quantity}</S.ItemQuantity>
++                  <S.ItemMeta>
++                    <ProductPrice price={priceUsd} />
++                    <S.ItemQuantity>Qty {quantity}</S.ItemQuantity>
++                  </S.ItemMeta>
+                 </S.ItemDetails>
+               </S.Item>
+             )
+           )}
+         </S.ItemList>
+       </S.ContentWrapper>
+-      <Link href="/cart">
+-        <S.CartButton data-cy={CypressFields.CartGoToShopping}>Go to Shopping Cart</S.CartButton>
+-      </Link>
++      <S.Footer>
++        {productList.length ? (
++          <Link href="/cart" onClick={onClose}>
++            <S.CartButton data-cy={CypressFields.CartGoToShopping}>View cart &amp; check out</S.CartButton>
++          </Link>
++        ) : (
++          <Link href="/#hot-products" onClick={onClose}>
++            <S.CartButton data-cy={CypressFields.CartGoToShopping}>Browse products</S.CartButton>
++          </Link>
++        )}
++      </S.Footer>
+     </S.CartDropdown>
+   ) : null;
+ };
+diff --git a/src/frontend/components/CartIcon/CartIcon.styled.ts b/src/frontend/components/CartIcon/CartIcon.styled.ts
+index d76e4fd..bf4c863 100644
+--- a/src/frontend/components/CartIcon/CartIcon.styled.ts
++++ b/src/frontend/components/CartIcon/CartIcon.styled.ts
+@@ -1,39 +1,52 @@
+ // Copyright The OpenTelemetry Authors
+ // SPDX-License-Identifier: Apache-2.0
++// Modified by Spanlift (2026): round cart button with an accent count badge.
+ 
+ import Image from 'next/image';
+ import styled from 'styled-components';
+ 
+-export const CartIcon = styled.a`
++export const CartIcon = styled.button`
+   position: relative;
+-  display: block;
+-  margin-left: 25px;
+-  display: flex;
+-  flex-flow: column;
+-  align-items: center;
+-  justify-content: center;
++  display: grid;
++  place-items: center;
++  width: 36px;
++  height: 36px;
++  padding: 0;
++  border: 1px solid ${({ theme }) => theme.colors.line2};
++  border-radius: 7px;
++  background: var(--btn2);
+   cursor: pointer;
++  transition: background-color 0.15s ease;
++
++  &:hover {
++    background: ${({ theme }) => theme.colors.canvas};
++  }
+ `;
+ 
+ export const Icon = styled(Image).attrs({
+-  width: '24',
+-  height: '24',
++  width: '18',
++  height: '18',
+ })`
+-  margin-bottom: 3px;
++  [data-theme='dark'] & {
++    filter: invert(1);
++  }
+ `;
+ 
+ export const ItemsCount = styled.span`
++  position: absolute;
++  top: -4px;
++  right: -4px;
++  min-width: 20px;
++  height: 20px;
++  padding: 0 5px;
+   display: flex;
+   align-items: center;
+   justify-content: center;
+-  position: absolute;
+-  top: 9px;
+-  left: 15px;
+-  width: 15px;
+-  height: 15px;
+-  font-size: ${({ theme }) => theme.sizes.nano};
+-  border-radius: 50%;
+-  border: 1px solid ${({ theme }) => theme.colors.white};
+-  color: ${({ theme }) => theme.colors.white};
+-  background: ${({ theme }) => theme.colors.otelRed};
++  font-size: 11px;
++  font-weight: 500;
++  border-radius: 999px;
++  border: 2px solid var(--bg);
++  color: var(--btn-fg);
++  background: var(--btn);
++  font-family: var(--mono);
+ `;
+diff --git a/src/frontend/components/CartIcon/CartIcon.tsx b/src/frontend/components/CartIcon/CartIcon.tsx
+index 8ec128a..07510c6 100644
+--- a/src/frontend/components/CartIcon/CartIcon.tsx
++++ b/src/frontend/components/CartIcon/CartIcon.tsx
+@@ -1,5 +1,6 @@
+ // Copyright The OpenTelemetry Authors
+ // SPDX-License-Identifier: Apache-2.0
++// Modified by Spanlift (2026): button element with an accessible label.
+ 
+ import { useState } from 'react';
+ import { CypressFields } from '../../utils/enums/CypressFields';
+@@ -15,8 +16,13 @@ const CartIcon = () => {
+ 
+   return (
+     <>
+-      <S.CartIcon data-cy={CypressFields.CartIcon} onClick={() => setIsOpen(true)}>
+-        <S.Icon src="/icons/CartIcon.svg" alt="Cart icon" title="Cart" />
++      <S.CartIcon
++        type="button"
++        data-cy={CypressFields.CartIcon}
++        onClick={() => setIsOpen(true)}
++        aria-label={items.length ? `Cart, ${items.length} item${items.length === 1 ? '' : 's'}` : 'Cart'}
++      >
++        <S.Icon src="/icons/CartIcon.svg" alt="" title="Cart" />
+         {!!items.length && <S.ItemsCount data-cy={CypressFields.CartItemCount}>{items.length}</S.ItemsCount>}
+       </S.CartIcon>
+       <CartDropdown productList={items} isOpen={isOpen} onClose={() => setIsOpen(false)} />
+diff --git a/src/frontend/components/CartItems/CartItem.tsx b/src/frontend/components/CartItems/CartItem.tsx
+index 3110980..3f91a34 100644
+--- a/src/frontend/components/CartItems/CartItem.tsx
++++ b/src/frontend/components/CartItems/CartItem.tsx
+@@ -1,5 +1,6 @@
+ // Copyright The OpenTelemetry Authors
+ // SPDX-License-Identifier: Apache-2.0
++// Modified by Spanlift (2026): compact row (photo | name, unit price, quantity | line total) that fits a phone.
+ 
+ import Link from 'next/link';
+ import { Product } from '../../protos/demo';
+@@ -29,33 +30,26 @@ const CartItem = ({
+ 
+   return (
+     <S.CartItem>
+-      <Link href={`/product/${id}`}>
+-        <S.NameContainer>
+-          <S.CartItemImage alt={name} src={picture ? "/images/products/" + picture : undefined} />
+-          <p>{name}</p>
+-        </S.NameContainer>
++      <Link href={`/product/${id}`} aria-label={name}>
++        <S.CartItemImage alt="" src={picture ? '/images/products/' + picture : undefined} />
+       </Link>
+-      <S.CartItemDetails>
+-        <Select value={quantity} onChange={e => onQuantityChange(id, +e.target.value)}>
+-          {quantityOptions.map(o => (
+-            <option key={o} value={o}>{o}</option>
+-          ))}
+-        </Select>
+-      </S.CartItemDetails>
+-      <S.CartItemDetails>
+-        <S.PriceContainer>
+-          <p>
+-            <ProductPrice price={priceUsd} />
+-          </p>
+-        </S.PriceContainer>
+-      </S.CartItemDetails>
+-      <S.CartItemDetails>
+-        <S.PriceContainer>
+-          <p>
+-            <ProductPrice price={linePrice} />
+-          </p>
+-        </S.PriceContainer>
+-      </S.CartItemDetails>
++      <S.Info>
++        <S.Name href={`/product/${id}`}>{name}</S.Name>
++        <S.Unit>
++          <ProductPrice price={priceUsd} /> each
++        </S.Unit>
++        <S.QtyRow>
++          <S.QtyLabel htmlFor={`qty-${id}`}>Qty</S.QtyLabel>
++          <Select id={`qty-${id}`} value={quantity} onChange={e => onQuantityChange(id, +e.target.value)}>
++            {quantityOptions.map(o => (
++              <option key={o} value={o}>{o}</option>
++            ))}
++          </Select>
++        </S.QtyRow>
++      </S.Info>
++      <S.LineTotal>
++        <ProductPrice price={linePrice} />
++      </S.LineTotal>
+     </S.CartItem>
+   );
+ };
+diff --git a/src/frontend/components/CartItems/CartItems.styled.ts b/src/frontend/components/CartItems/CartItems.styled.ts
+index eb03b09..98b81ca 100644
+--- a/src/frontend/components/CartItems/CartItems.styled.ts
++++ b/src/frontend/components/CartItems/CartItems.styled.ts
+@@ -1,97 +1,146 @@
+ // Copyright The OpenTelemetry Authors
+ // SPDX-License-Identifier: Apache-2.0
++// Modified by Spanlift (2026): restyled cart rows and totals.
+ 
++import Link from 'next/link';
+ import styled from 'styled-components';
++import { monoLabel } from '../../styles/Label';
+ 
+ export const CartItems = styled.section`
+   display: flex;
+   flex-direction: column;
+-`;
+-
+-export const CardItemsHeader = styled.div`
+-  display: grid;
+-  grid-template-columns: 150px 100px auto auto;
+-  gap: 24px;
++  background: ${({ theme }) => theme.colors.paper};
++  border: 1px solid ${({ theme }) => theme.colors.line};
++  border-radius: ${({ theme }) => theme.radii.card};
++  padding: 0 16px;
+ 
+   ${({ theme }) => theme.breakpoints.desktop} {
+-    grid-template-columns: 1fr 120px 110px 110px;
++    padding: 0 24px;
+   }
++`;
+ 
+-  > label:nth-child(2) {
+-    text-align: center;
+-  }
++export const CartItem = styled.div`
++  display: grid;
++  grid-template-columns: 72px minmax(0, 1fr) auto;
++  gap: 14px;
++  padding: 16px 0;
++  align-items: start;
++  border-bottom: 1px solid ${({ theme }) => theme.colors.line};
++  animation: rise 0.25s ease-out both;
+ 
+-  > label:nth-child(n+3) {
+-    text-align: right;
++  ${({ theme }) => theme.breakpoints.desktop} {
++    grid-template-columns: 104px minmax(0, 1fr) auto;
++    gap: 20px;
++    padding: 20px 0;
+   }
+ `;
+ 
+ export const CartItemImage = styled.img`
+-  width: 100%;
+-  height: auto;
+-  border-radius: 5px;
++  display: block;
++  width: 72px;
++  height: 72px;
++  padding: 6px;
+   object-fit: contain;
++  background: #fff;
++  border: 1px solid ${({ theme }) => theme.colors.line};
++  border-radius: 8px;
+ 
+   ${({ theme }) => theme.breakpoints.desktop} {
+-    width: 120px;
+-    height: 120px;
++    width: 104px;
++    height: 104px;
++    padding: 10px;
+   }
+ `;
+ 
+-export const CartItem = styled.div`
+-  display: grid;
+-  grid-template-columns: 150px 100px auto auto;
+-  gap: 24px;
+-  padding: 24px 0;
+-  align-items: center;
+-  border-bottom: 1px solid ${({ theme }) => theme.colors.textLightGray};
++export const Info = styled.div`
++  display: flex;
++  flex-direction: column;
++  gap: 4px;
++  min-width: 0;
++`;
+ 
+-  ${({ theme }) => theme.breakpoints.desktop} {
+-    grid-template-columns: 1fr 120px 110px 110px;
+-  }
++export const Name = styled(Link)`
++  font-size: 15px;
++  font-weight: 500;
++  letter-spacing: -0.015em;
++  color: var(--ink);
++  line-height: 1.3;
++  text-decoration: none;
+ 
+-  > :nth-child(2) {
+-    display: flex;
+-    justify-content: center;
++  &:hover {
++    text-decoration: underline;
+   }
+ 
+-  > :nth-child(n+3) {
+-    align-items: flex-end;
++  ${({ theme }) => theme.breakpoints.desktop} {
++    font-size: 17px;
+   }
+ `;
+ 
+-export const CartItemDetails = styled.div`
+-  display: flex;
+-  flex-direction: column;
+-  justify-content: space-between;
++export const Unit = styled.span`
++  font: 400 12.5px/1.4 var(--mono);
++  color: var(--muted);
+ `;
+ 
+-export const NameContainer = styled.div`
++export const QtyRow = styled.div`
+   display: flex;
+   align-items: center;
+-  gap: 5px;
+-  flex-direction: column;
+-  cursor: pointer;
++  gap: 8px;
++  margin-top: 6px;
+ 
+-  ${({ theme }) => theme.breakpoints.desktop} {
+-    flex-direction: row;
+-    gap: 24px;
++  select {
++    height: 38px;
++    width: 76px;
++    font-size: 14px;
+   }
+ `;
+ 
+-export const PriceContainer = styled.div`
++export const QtyLabel = styled.label`
++  ${monoLabel}
++  font-size: 10.5px;
++`;
++
++export const LineTotal = styled.div`
++  font: 400 14px/1.4 var(--mono);
++  color: var(--ink);
++  white-space: nowrap;
++`;
++
++export const Summary = styled.div`
+   display: flex;
+-  width: 100%;
+-  justify-content: flex-end;
++  flex-direction: column;
++  gap: 8px;
++  padding: 16px 0 18px;
+ `;
+ 
+ export const DataRow = styled.div`
+   display: flex;
+-  justify-content: flex-end;
+-  padding: 24px 0;
++  justify-content: space-between;
+   gap: 24px;
++  font-size: 15px;
++  color: var(--muted);
++
++  > span:last-child {
++    font-family: var(--mono);
++    font-size: 14px;
++    color: var(--text);
++  }
++`;
++
++export const TotalRow = styled(DataRow)`
++  margin-top: 6px;
++  padding-top: 12px;
++  border-top: 1px solid ${({ theme }) => theme.colors.line};
++  color: ${({ theme }) => theme.colors.ink};
++`;
++
++export const Pending = styled.span`
++  font-size: 14px;
++  font-weight: 500;
++  color: ${({ theme }) => theme.colors.faint};
+ `;
+ 
+-export const TotalText = styled.h3`
+-  margin: 0;
++export const TotalText = styled.span`
++  font-size: 17px;
++  font-weight: 500;
++  color: var(--ink);
+ `;
+diff --git a/src/frontend/components/CartItems/CartItems.tsx b/src/frontend/components/CartItems/CartItems.tsx
+index 2d6da9d..302ca7a 100644
+--- a/src/frontend/components/CartItems/CartItems.tsx
++++ b/src/frontend/components/CartItems/CartItems.tsx
+@@ -1,5 +1,6 @@
+ // Copyright The OpenTelemetry Authors
+ // SPDX-License-Identifier: Apache-2.0
++// Modified by Spanlift (2026): cart as a card with subtotal, shipping and total.
+ 
+ import { useMemo } from 'react';
+ import { useQuery, UseQueryOptions } from '@tanstack/react-query';
+@@ -17,6 +18,8 @@ interface IProps {
+   shouldShowPrice?: boolean;
+ }
+ 
++const NANOS = 1000000000;
++
+ const CartItems = ({ productList, shouldShowPrice = true }: IProps) => {
+   const { updateItemQuantity } = useCart();
+   const { selectedCurrency } = useCurrency();
+@@ -34,49 +37,52 @@ const CartItems = ({ productList, shouldShowPrice = true }: IProps) => {
+     queryKey,
+     queryFn,
+   };
+-  const { data: shippingConst = { units: 0, currencyCode: 'USD', nanos: 0 } } = useQuery(queryOptions);
+-
+-  const total = useMemo<Money>(() => {
+-    const nanoSum =
+-      productList.reduce((acc, { product: { priceUsd: { nanos = 0 } = {} }, quantity }) => acc + Number(nanos) * quantity, 0) +
+-        shippingConst?.nanos || 0;
+-    const nanoExceed = Math.floor(nanoSum / 1000000000);
++  const { data: shippingConst = { units: 0, currencyCode: 'USD', nanos: 0 }, isPending: isShippingPending } = useQuery(queryOptions);
+ 
++  const subtotal = useMemo<Money>(() => {
++    const nanoSum = productList.reduce(
++      (acc, { product: { priceUsd: { nanos = 0 } = {} }, quantity }) => acc + Number(nanos) * quantity,
++      0
++    );
+     const unitSum =
+       productList.reduce((acc, { product: { priceUsd: { units = 0 } = {} }, quantity }) => acc + Number(units) * quantity, 0) +
+-        (shippingConst?.units || 0) + nanoExceed;
++      Math.floor(nanoSum / NANOS);
++
++    return { units: unitSum, currencyCode: selectedCurrency, nanos: nanoSum % NANOS };
++  }, [productList, selectedCurrency]);
++
++  const total = useMemo<Money>(() => {
++    const nanoSum = subtotal.nanos + (shippingConst?.nanos || 0);
+ 
+     return {
+-      units: unitSum,
++      units: subtotal.units + (shippingConst?.units || 0) + Math.floor(nanoSum / NANOS),
+       currencyCode: selectedCurrency,
+-      nanos: nanoSum % 1000000000,
++      nanos: nanoSum % NANOS,
+     };
+-  }, [shippingConst?.units, shippingConst?.nanos, productList, selectedCurrency]);
++  }, [subtotal, shippingConst?.units, shippingConst?.nanos, selectedCurrency]);
+ 
+   return (
+     <S.CartItems>
+-      <S.CardItemsHeader>
+-        <label>Product</label>
+-        <label>Quantity</label>
+-        <label>Price</label>
+-        <label>Total</label>
+-      </S.CardItemsHeader>
+       {productList.map(({ productId, product, quantity }) => (
+         <CartItem key={productId} product={product} quantity={quantity} onQuantityChange={updateItemQuantity} />
+       ))}
+       {shouldShowPrice && (
+-        <>
++        <S.Summary>
+           <S.DataRow>
+-            <span>Shipping</span>
+-            <ProductPrice price={shippingConst} />
++            <span>Subtotal</span>
++            <ProductPrice price={subtotal} />
+           </S.DataRow>
+           <S.DataRow>
++            <span>Shipping</span>
++            {isShippingPending ? <S.Pending>Calculating…</S.Pending> : <ProductPrice price={shippingConst} />}
++          </S.DataRow>
++          <S.TotalRow>
+             <S.TotalText>Total</S.TotalText>
+             <S.TotalText>
+-              <ProductPrice price={total} />
++              {isShippingPending ? <S.Pending>Calculating…</S.Pending> : <ProductPrice price={total} />}
+             </S.TotalText>
+-          </S.DataRow>
+-        </>
++          </S.TotalRow>
++        </S.Summary>
+       )}
+     </S.CartItems>
+   );
+diff --git a/src/frontend/components/CheckoutForm/CheckoutForm.styled.ts b/src/frontend/components/CheckoutForm/CheckoutForm.styled.ts
+index c11ebc5..85871a4 100644
+--- a/src/frontend/components/CheckoutForm/CheckoutForm.styled.ts
++++ b/src/frontend/components/CheckoutForm/CheckoutForm.styled.ts
+@@ -1,56 +1,93 @@
+ // Copyright The OpenTelemetry Authors
+ // SPDX-License-Identifier: Apache-2.0
++// Modified by Spanlift (2026): checkout as a card with grouped sections and an error box.
+ 
+ import styled from 'styled-components';
++import { monoLabel } from '../../styles/Label';
+ import Button from '../Button';
+ 
+-export const CheckoutForm = styled.form``;
++export const CheckoutForm = styled.form`
++  background: ${({ theme }) => theme.colors.paper};
++  border: 1px solid ${({ theme }) => theme.colors.line};
++  border-radius: ${({ theme }) => theme.radii.card};
++  padding: 20px 16px 22px;
++
++  ${({ theme }) => theme.breakpoints.desktop} {
++    padding: 26px 26px 28px;
++  }
++
++  ${({ theme }) => theme.breakpoints.wide} {
++    box-shadow: ${({ theme }) => theme.shadows.card};
++  }
++`;
+ 
+ export const StateRow = styled.div`
+   display: grid;
+-  grid-template-columns: 35% 55%;
+-  gap: 10%;
++  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
++  gap: 12px;
+ `;
+ 
+ export const Title = styled.h1`
+-  margin: 0;
+-  margin-bottom: 24px;
++  margin: 0 0 2px;
++  font-size: 26px;
++
++  ${({ theme }) => theme.breakpoints.desktop} {
++    font-size: 30px;
++  }
++`;
++
++export const Section = styled.h2`
++  margin: 22px 0 12px;
++  ${monoLabel}
+ `;
+ 
+ export const CardRow = styled.div`
+   display: grid;
+-  grid-template-columns: 35% 35% 20%;
+-  gap: 5%;
++  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 0.8fr);
++  gap: 12px;
++`;
++
++export const Error = styled.div`
++  margin: 4px 0 14px;
++  padding: 12px 14px;
++  border-radius: 7px;
++  border: 1px solid var(--bad-line);
++  background: var(--bad-bg);
++  color: var(--bad);
++  font-size: 14px;
++  animation: rise 0.2s ease-out both;
++
++  strong {
++    font-weight: 500;
++  }
+ `;
+ 
+ export const SubmitContainer = styled.div`
+   display: flex;
+-  justify-content: center;
+-  align-items: center;
+-  gap: 20px;
+-  flex-direction: column-reverse;
++  flex-direction: column;
++  align-items: stretch;
++  gap: 8px;
++  margin-top: 8px;
+ 
+-  ${({ theme }) => theme.breakpoints.desktop} {
+-    flex-direction: row;
+-    justify-content: end;
+-    align-items: center;
+-    margin-top: 67px;
++  a {
++    display: block;
+   }
+ `;
+ 
+ export const CartButton = styled(Button)`
+-  padding: 16px 35px;
+-  font-weight: ${({ theme }) => theme.fonts.regular};
+   width: 100%;
++`;
+ 
+-  ${({ theme }) => theme.breakpoints.desktop} {
+-    width: inherit;
+-  }
++export const Fine = styled.p`
++  margin: 12px 0 0;
++  ${monoLabel}
++  font-size: 10px;
++  text-align: center;
+ `;
+ 
+ export const EmptyCartButton = styled(Button)`
+   font-weight: ${({ theme }) => theme.fonts.regular};
+-  color: ${({ theme }) => theme.colors.otelRed};
++  color: ${({ theme }) => theme.colors.bad};
+   width: 100%;
+ 
+   ${({ theme }) => theme.breakpoints.desktop} {
+diff --git a/src/frontend/components/CheckoutForm/CheckoutForm.tsx b/src/frontend/components/CheckoutForm/CheckoutForm.tsx
+index 1c8e5c9..8250d04 100644
+--- a/src/frontend/components/CheckoutForm/CheckoutForm.tsx
++++ b/src/frontend/components/CheckoutForm/CheckoutForm.tsx
+@@ -1,5 +1,6 @@
+ // Copyright The OpenTelemetry Authors
+ // SPDX-License-Identifier: Apache-2.0
++// Modified by Spanlift (2026): grouped sections, order-in-progress state, visible errors, month 12 label fix.
+ 
+ import Link from 'next/link';
+ import { useCallback, useState } from 'react';
+@@ -24,7 +25,7 @@ export interface IFormData {
+ }
+ 
+ interface IProps {
+-  onSubmit(formData: IFormData): void;
++  onSubmit(formData: IFormData): Promise<void> | void;
+ }
+ 
+ const CheckoutForm = ({ onSubmit }: IProps) => {
+@@ -55,6 +56,9 @@ const CheckoutForm = ({ onSubmit }: IProps) => {
+     creditCardExpirationMonth: 1,
+   });
+ 
++  const [isPlacing, setIsPlacing] = useState(false);
++  const [error, setError] = useState('');
++
+   const handleChange = useCallback((e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+     setFormData(formData => ({
+       ...formData,
+@@ -64,23 +68,36 @@ const CheckoutForm = ({ onSubmit }: IProps) => {
+ 
+   return (
+     <S.CheckoutForm
+-      onSubmit={(event: { preventDefault: () => void; }) => {
++      aria-busy={isPlacing}
++      onSubmit={async (event: { preventDefault: () => void; }) => {
+         event.preventDefault();
+-        onSubmit({
+-          email,
+-          streetAddress,
+-          city,
+-          state,
+-          country,
+-          zipCode,
+-          creditCardCvv,
+-          creditCardExpirationMonth,
+-          creditCardExpirationYear,
+-          creditCardNumber,
+-        });
++        // One order per click: a second tap while the first is in flight would place two.
++        if (isPlacing) return;
++        setIsPlacing(true);
++        setError('');
++        try {
++          await onSubmit({
++            email,
++            streetAddress,
++            city,
++            state,
++            country,
++            zipCode,
++            creditCardCvv,
++            creditCardExpirationMonth,
++            creditCardExpirationYear,
++            creditCardNumber,
++          });
++        } catch (e) {
++          const message = (e as Error)?.message || '';
++          // The API's generic failure text says little to a shopper; payment declines come with their own advice.
++          setError(!message || message === 'Failed to place order.' ? 'The shop couldn’t complete checkout.' : message);
++          setIsPlacing(false);
++        }
+       }}
+     >
+-      <S.Title>Shipping Address</S.Title>
++      <S.Title>Checkout</S.Title>
++      <S.Section>Contact</S.Section>
+ 
+       <Input
+         label="E-mail Address"
+@@ -91,6 +108,7 @@ const CheckoutForm = ({ onSubmit }: IProps) => {
+         required
+         onChange={handleChange}
+       />
++      <S.Section>Shipping address</S.Section>
+       <Input
+         label="Street Address"
+         type="text"
+@@ -100,16 +118,18 @@ const CheckoutForm = ({ onSubmit }: IProps) => {
+         onChange={handleChange}
+         required
+       />
+-      <Input
+-        label="Zip Code"
+-        type="text"
+-        name="zipCode"
+-        id="zip_code"
+-        value={zipCode}
+-        onChange={handleChange}
+-        required
+-      />
+-      <Input label="City" type="text" name="city" id="city" value={city} required onChange={handleChange} />
++      <S.StateRow>
++        <Input
++          label="Zip Code"
++          type="text"
++          name="zipCode"
++          id="zip_code"
++          value={zipCode}
++          onChange={handleChange}
++          required
++        />
++        <Input label="City" type="text" name="city" id="city" value={city} required onChange={handleChange} />
++      </S.StateRow>
+ 
+       <S.StateRow>
+         <Input label="State" type="text" name="state" id="state" value={state} required onChange={handleChange} />
+@@ -125,9 +145,7 @@ const CheckoutForm = ({ onSubmit }: IProps) => {
+         />
+       </S.StateRow>
+ 
+-      <div>
+-        <S.Title>Payment Method</S.Title>
+-      </div>
++      <S.Section>Payment</S.Section>
+ 
+       <Input
+         type="text"
+@@ -161,7 +179,7 @@ const CheckoutForm = ({ onSubmit }: IProps) => {
+           <option value="9">September</option>
+           <option value="10">October</option>
+           <option value="11">November</option>
+-          <option value="12">January</option>
++          <option value="12">December</option>
+         </Input>
+         <Input
+           label="Year"
+@@ -189,12 +207,21 @@ const CheckoutForm = ({ onSubmit }: IProps) => {
+         />
+       </S.CardRow>
+ 
++      {!!error && (
++        <S.Error role="alert">
++          <strong>Your order wasn&apos;t placed.</strong> {error} Your cart is still here.
++        </S.Error>
++      )}
++
+       <S.SubmitContainer>
++        <S.CartButton data-cy={CypressFields.CheckoutPlaceOrder} type="submit" disabled={isPlacing}>
++          {isPlacing ? 'Placing order…' : 'Place Order'}
++        </S.CartButton>
+         <Link href="/">
+-          <S.CartButton $type="secondary">Continue Shopping</S.CartButton>
++          <S.CartButton type="button" $type="link">Continue Shopping</S.CartButton>
+         </Link>
+-        <S.CartButton data-cy={CypressFields.CheckoutPlaceOrder} type="submit">Place Order</S.CartButton>
+       </S.SubmitContainer>
++      <S.Fine>Demo shop: no real payment is taken and nothing ships.</S.Fine>
+     </S.CheckoutForm>
+   );
+ };
+diff --git a/src/frontend/components/CurrencySwitcher/CurrencySwitcher.styled.ts b/src/frontend/components/CurrencySwitcher/CurrencySwitcher.styled.ts
+index 6ea0669..cd37ede 100644
+--- a/src/frontend/components/CurrencySwitcher/CurrencySwitcher.styled.ts
++++ b/src/frontend/components/CurrencySwitcher/CurrencySwitcher.styled.ts
+@@ -1,5 +1,6 @@
+ // Copyright The OpenTelemetry Authors
+ // SPDX-License-Identifier: Apache-2.0
++// Modified by Spanlift (2026): compact pill select that fits a phone header.
+ 
+ import styled from 'styled-components';
+ 
+@@ -12,54 +13,56 @@ export const Container = styled.div`
+   display: flex;
+   align-items: center;
+   position: relative;
+-  margin-left: 40px;
+-  color: #605f64;
+-
+-  &::-webkit-input-placeholder,
+-  &::-moz-placeholder,
+-  :-ms-input-placeholder,
+-  :-moz-placeholder {
+-    font-size: 12px;
+-    color: #605f64;
+-  }
++  color: ${({ theme }) => theme.colors.ink};
+ `;
+ 
+ export const SelectedConcurrency = styled.span`
+-  font-size: ${({ theme }) => theme.sizes.mLarge};
+-  text-align: center;
+-  font-weight: ${({ theme }) => theme.fonts.regular};
++  position: absolute;
++  left: 13px;
++  font-size: 14px;
++  font-weight: 500;
++  pointer-events: none;
+ 
+-  position: relative;
+-  left: 35px;
+-  width: 20px;
+-  display: inline-block;
++  @media (max-width: 639px) {
++    display: none;
++  }
+ `;
+ 
+ export const Arrow = styled.img.attrs({
+   src: '/icons/Chevron.svg',
+-  alt: 'arrow',
++  alt: '',
+ })`
+   position: absolute;
+-  right: 15px;
+-  width: 12px;
+-  height: 17px;
++  right: 12px;
++  width: 9px;
++  height: 9px;
++  pointer-events: none;
++
++  [data-theme='dark'] & {
++    filter: invert(1);
++  }
+ `;
+ 
+ export const Select = styled.select`
+   -webkit-appearance: none;
+-  -webkit-border-radius: 0px;
+-  font-size: ${({ theme }) => theme.sizes.mLarge};
++  appearance: none;
+   cursor: pointer;
++  background: var(--btn2);
++  border: 1px solid var(--line2);
++  border-radius: 7px;
++  height: 36px;
++  width: 92px;
++  padding: 0 26px 0 30px;
++  font: 400 12.5px/1 var(--mono);
++  letter-spacing: 0.06em;
++  transition: background-color 0.15s ease;
+ 
+-  display: flex;
+-  align-items: center;
+-  background: transparent;
+-  font-weight: ${({ theme }) => theme.fonts.regular};
+-  border: 1px solid ${({ theme }) => theme.colors.borderGray};
+-  width: 130px;
+-  height: 40px;
+-  flex-shrink: 0;
+-  padding: 1px 0 0 45px;
+-  font-size: 16px;
+-  border-radius: 10px;
++  &:hover {
++    border-color: var(--muted);
++  }
++
++  @media (max-width: 639px) {
++    width: 76px;
++    padding-left: 13px;
++  }
+ `;
+diff --git a/src/frontend/components/Footer/Footer.styled.ts b/src/frontend/components/Footer/Footer.styled.ts
+index 513039b..0a66118 100644
+--- a/src/frontend/components/Footer/Footer.styled.ts
++++ b/src/frontend/components/Footer/Footer.styled.ts
+@@ -1,16 +1,72 @@
+ // Copyright The OpenTelemetry Authors
+ // SPDX-License-Identifier: Apache-2.0
++// Modified by Spanlift (2026): hairline footer in the Spanlift design.
+ 
+ import styled from 'styled-components';
++import { monoLabel } from '../../styles/Label';
+ 
+ export const Footer = styled.footer`
+-  position: relative;
+-  padding: 65px 9%;
+-  background-color: ${({ theme }) => theme.colors.otelGray};
+-
+-  * {
+-    color: ${({ theme }) => theme.colors.white};
+-    font-size: ${({ theme }) => theme.sizes.dSmall};
+-    font-weight: ${({ theme }) => theme.fonts.regular};
++  margin-top: 56px;
++  border-top: 1px solid var(--line);
++  background: var(--bg);
++  color: var(--muted);
++`;
++
++export const Inner = styled.div`
++  display: flex;
++  flex-direction: column;
++  gap: 22px;
++  max-width: ${({ theme }) => theme.layout.maxWidth};
++  margin: 0 auto;
++  padding: 32px 20px;
++  padding-bottom: max(32px, env(safe-area-inset-bottom));
++
++  ${({ theme }) => theme.breakpoints.desktop} {
++    flex-direction: row;
++    justify-content: space-between;
++    align-items: flex-end;
++    padding: 40px 32px;
+   }
+ `;
++
++export const Brand = styled.div`
++  max-width: 440px;
++`;
++
++export const BrandName = styled.p`
++  display: flex;
++  align-items: center;
++  gap: 8px;
++  margin: 0 0 8px;
++  font-size: 16px;
++  font-weight: 500;
++  letter-spacing: -0.03em;
++  color: var(--ink);
++`;
++
++export const Note = styled.p`
++  margin: 0;
++  font-size: 13.5px;
++  line-height: 1.55;
++`;
++
++export const Meta = styled.div`
++  display: flex;
++  flex-direction: column;
++  gap: 8px;
++  ${monoLabel}
++  font-size: 10.5px;
++
++  ${({ theme }) => theme.breakpoints.desktop} {
++    align-items: flex-end;
++    text-align: right;
++  }
++
++  a {
++    color: var(--ink);
++  }
++`;
++
++export const Session = styled.span`
++  overflow-wrap: anywhere;
++`;
+diff --git a/src/frontend/components/Footer/Footer.tsx b/src/frontend/components/Footer/Footer.tsx
+index 41a8820..60173dc 100644
+--- a/src/frontend/components/Footer/Footer.tsx
++++ b/src/frontend/components/Footer/Footer.tsx
+@@ -1,10 +1,12 @@
+ // Copyright The OpenTelemetry Authors
+ // SPDX-License-Identifier: Apache-2.0
++// Modified by Spanlift (2026): Spanlift footer; same demo notice, session id and source link.
+ 
+ import * as S from './Footer.styled';
+ import SessionGateway from '../../gateways/Session.gateway';
+ import { CypressFields } from '../../utils/enums/CypressFields';
+ import PlatformFlag from '../PlatformFlag';
++import { ShopMark } from '../Header/Header';
+ import useClientValue from '../../utils/hooks/useClientValue';
+ 
+ const currentYear = new Date().getFullYear();
+@@ -16,16 +18,22 @@ const Footer = () => {
+ 
+   return (
+     <S.Footer>
+-      <div>
+-        <p>This website is hosted for demo purpose only. It is not an actual shop.</p>
+-        <p>
+-          <span data-cy={CypressFields.SessionId}>session-id: {sessionId}</span>
+-        </p>
+-      </div>
+-      <p>
+-        @ {currentYear} OpenTelemetry (<a href="https://github.com/open-telemetry/opentelemetry-demo">Source Code</a>)
+-      </p>
+-      <PlatformFlag />
++      <S.Inner>
++        <S.Brand>
++          <S.BrandName>
++            <ShopMark size={18} />
++            Astronomy Shop
++          </S.BrandName>
++          <S.Note>The OpenTelemetry Demo store. Not an actual shop: no real orders, payments or deliveries.</S.Note>
++        </S.Brand>
++        <S.Meta>
++          <S.Session data-cy={CypressFields.SessionId}>session-id: {sessionId}</S.Session>
++          <span>
++            © {currentYear} OpenTelemetry (<a href="https://github.com/open-telemetry/opentelemetry-demo">Source Code</a>)
++          </span>
++          <PlatformFlag />
++        </S.Meta>
++      </S.Inner>
+     </S.Footer>
+   );
+ };
+diff --git a/src/frontend/components/Header/Header.styled.ts b/src/frontend/components/Header/Header.styled.ts
+index 39d6240..26900a0 100644
+--- a/src/frontend/components/Header/Header.styled.ts
++++ b/src/frontend/components/Header/Header.styled.ts
+@@ -1,55 +1,79 @@
+ // Copyright The OpenTelemetry Authors
+ // SPDX-License-Identifier: Apache-2.0
++// Modified by Spanlift (2026): sticky, compact header in the Spanlift design that fits a phone.
+ 
+ import Link from 'next/link';
+ import styled from 'styled-components';
+ 
+ export const Header = styled.header`
+-  background-color: #853b5c;
+-  color: white;
++  position: sticky;
++  top: 0;
++  z-index: 50;
++  /* Solid on purpose: a backdrop-filter would trap the phone cart sheet (position: fixed) inside the header. */
++  background: var(--bg);
++  border-bottom: 1px solid var(--line);
++  transition: background-color 0.3s ease;
+ `;
+ 
+ export const NavBar = styled.nav`
+-  height: 80px;
+-  background-color: white;
+-  font-size: 15px;
+-  color: #b4b2bb;
+-  border-bottom: 1px solid ${({ theme }) => theme.colors.textGray};
+-  z-index: 1;
+-  padding: 0;
++  height: 60px;
+ 
+   ${({ theme }) => theme.breakpoints.desktop} {
+-    height: 100px;
++    height: 64px;
+   }
+ `;
+ 
+ export const Container = styled.div`
+   display: flex;
+-  justify-content: space-between;
+   align-items: center;
++  gap: 8px;
+   width: 100%;
++  max-width: ${({ theme }) => theme.layout.maxWidth};
+   height: 100%;
+-  padding: 0 20px;
++  margin: 0 auto;
++  padding: 0 14px;
+ 
+   ${({ theme }) => theme.breakpoints.desktop} {
+-    padding: 25px 100px;
++    gap: 10px;
++    padding: 0 32px;
+   }
+ `;
+ 
+ export const NavBarBrand = styled(Link)`
+   display: flex;
+   align-items: center;
+-  padding: 0;
++  gap: 9px;
++  min-width: 0;
++  margin-right: auto;
++  color: var(--ink);
++  text-decoration: none;
+ `;
+ 
+-export const BrandImg = styled.img.attrs({
+-  src: '/images/opentelemetry-demo-logo.png',
+-})`
+-  width: 280px;
+-  height: auto;
++export const BrandText = styled.span`
++  font-weight: 500;
++  font-size: 17px;
++  letter-spacing: -0.03em;
++  white-space: nowrap;
++
++  @media (max-width: 359px) {
++    display: none;
++  }
+ `;
+ 
+ export const Controls = styled.div`
+   display: flex;
+-  height: 60px;
++  align-items: center;
++  gap: 6px;
++
++  ${({ theme }) => theme.breakpoints.desktop} {
++    gap: 8px;
++  }
++`;
++
++export const AssistantSlot = styled.div`
++  display: flex;
++
++  @media (max-width: 479px) {
++    display: none;
++  }
+ `;
+diff --git a/src/frontend/components/Header/Header.tsx b/src/frontend/components/Header/Header.tsx
+index 857fc7b..1340ebe 100644
+--- a/src/frontend/components/Header/Header.tsx
++++ b/src/frontend/components/Header/Header.tsx
+@@ -1,19 +1,34 @@
+ // Copyright The OpenTelemetry Authors
+ // SPDX-License-Identifier: Apache-2.0
++// Modified by Spanlift (2026): sticky header in the Spanlift design: wordmark, theme switch, link to the shop assistant.
+ 
++import AskAssistant from '../AskAssistant';
+ import CartIcon from '../CartIcon';
+ import CurrencySwitcher from '../CurrencySwitcher';
++import ThemeToggle from '../ThemeToggle';
+ import * as S from './Header.styled';
+ 
++export const ShopMark = ({ size = 22 }: { size?: number }) => (
++  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
++    <circle cx="12" cy="12" r="5.2" stroke="currentColor" strokeWidth="1.6" />
++    <ellipse cx="12" cy="12" rx="10.4" ry="3.6" stroke="currentColor" strokeWidth="1.6" transform="rotate(-22 12 12)" />
++  </svg>
++);
++
+ const Header = () => {
+   return (
+     <S.Header>
+       <S.NavBar>
+         <S.Container>
+-          <S.NavBarBrand href="/">
+-            <S.BrandImg />
++          <S.NavBarBrand href="/" aria-label="Astronomy Shop home">
++            <ShopMark />
++            <S.BrandText>Astronomy Shop</S.BrandText>
+           </S.NavBarBrand>
+           <S.Controls>
++            <ThemeToggle />
++            <S.AssistantSlot>
++              <AskAssistant variant="nav" />
++            </S.AssistantSlot>
+             <CurrencySwitcher />
+             <CartIcon />
+           </S.Controls>
+diff --git a/src/frontend/components/Input/Input.styled.ts b/src/frontend/components/Input/Input.styled.ts
+index d2078d1..74bce8a 100644
+--- a/src/frontend/components/Input/Input.styled.ts
++++ b/src/frontend/components/Input/Input.styled.ts
+@@ -1,54 +1,73 @@
+ // Copyright The OpenTelemetry Authors
+ // SPDX-License-Identifier: Apache-2.0
++// Modified by Spanlift (2026): restyled form fields with a visible focus ring.
+ 
+-import styled from 'styled-components';
++import styled, { css } from 'styled-components';
+ 
+-export const Input = styled.input`
+-  width: -webkit-fill-available;
+-  border: none;
+-  padding: 16px;
++const field = css`
++  width: 100%;
++  height: 46px;
++  padding: 0 14px;
+   outline: none;
++  font-size: 16px;
++  font-weight: 400;
++  color: var(--ink);
++  border-radius: ${({ theme }) => theme.radii.control};
++  background: ${({ theme }) => theme.colors.paper};
++  border: 1px solid ${({ theme }) => theme.colors.line2};
++  transition: border-color 0.15s ease, box-shadow 0.15s ease;
++
++  &:hover {
++    border-color: ${({ theme }) => theme.colors.faint};
++  }
+ 
+-  font-weight: ${({ theme }) => theme.fonts.regular};
+-  font-size: ${({ theme }) => theme.sizes.dMedium};
++  &:focus {
++    border-color: ${({ theme }) => theme.colors.ink};
++    box-shadow: 0 0 0 3px var(--ring);
++  }
++
++  &:user-invalid {
++    border-color: ${({ theme }) => theme.colors.bad};
++  }
++`;
+ 
+-  border-radius: 10px;
+-  background: #f9f9f9;
+-  border: 1px solid #cacaca;
++export const Input = styled.input`
++  ${field}
+ `;
+ 
+-export const InputLabel = styled.p`
+-  font-size: ${({ theme }) => theme.sizes.dMedium};
+-  font-weight: ${({ theme }) => theme.fonts.semiBold};
++export const InputLabel = styled.label`
++  display: block;
++  font-size: 13px;
++  font-weight: 500;
++  color: ${({ theme }) => theme.colors.ink2};
+   margin: 0;
+-  margin-bottom: 15px;
++  margin-bottom: 6px;
+ `;
+ 
+ export const Select = styled.select`
+-  width: 100%;
+-  border: none;
+-
+-  padding: 16px;
+-  font-weight: ${({ theme }) => theme.fonts.regular};
+-  font-size: ${({ theme }) => theme.sizes.dMedium};
+-
+-  border-radius: 10px;
+-  background: #f9f9f9;
+-  border: 1px solid #cacaca;
++  ${field}
++  padding-right: 32px;
++  cursor: pointer;
+ `;
+ 
+ export const InputRow = styled.div`
+   position: relative;
+-  margin-bottom: 24px;
++  margin-bottom: 14px;
++  min-width: 0;
+ `;
+ 
+ export const Arrow = styled.img.attrs({
+   src: '/icons/Chevron.svg',
+-  alt: 'arrow',
++  alt: '',
+ })`
+   position: absolute;
+-  right: 20px;
++  right: 14px;
+   width: 10px;
+-  height: 5px;
+-  top: 64px;
++  height: 10px;
++  bottom: 18px;
++  pointer-events: none;
++
++  [data-theme='dark'] & {
++    filter: invert(1);
++  }
+ `;
+diff --git a/src/frontend/components/Input/Input.tsx b/src/frontend/components/Input/Input.tsx
+index 14782b0..e837d67 100644
+--- a/src/frontend/components/Input/Input.tsx
++++ b/src/frontend/components/Input/Input.tsx
+@@ -1,5 +1,6 @@
+ // Copyright The OpenTelemetry Authors
+ // SPDX-License-Identifier: Apache-2.0
++// Modified by Spanlift (2026): labels are tied to their fields.
+ 
+ import { HTMLInputTypeAttribute, InputHTMLAttributes } from 'react';
+ import * as S from './Input.styled';
+@@ -13,7 +14,7 @@ interface IProps extends InputHTMLAttributes<HTMLSelectElement | HTMLInputElemen
+ const Input = ({ type, id = '', children, label, ...props }: IProps) => {
+   return (
+     <S.InputRow>
+-      <S.InputLabel>{label}</S.InputLabel>
++      <S.InputLabel htmlFor={id}>{label}</S.InputLabel>
+       {type === 'select' ? (
+         <>
+           <S.Select id={id} {...props}>
+diff --git a/src/frontend/components/PlatformFlag/PlatformFlag.styled.ts b/src/frontend/components/PlatformFlag/PlatformFlag.styled.ts
+index 3ac0733..680f67c 100644
+--- a/src/frontend/components/PlatformFlag/PlatformFlag.styled.ts
++++ b/src/frontend/components/PlatformFlag/PlatformFlag.styled.ts
+@@ -1,25 +1,23 @@
+ // Copyright The OpenTelemetry Authors
+ // SPDX-License-Identifier: Apache-2.0
++// Modified by Spanlift (2026): small hairline chip instead of a corner block.
+ 
+ import styled from 'styled-components';
+ 
+ export const Block = styled.div`
+-  position: absolute;
+-  bottom: 0;
+-  right: 0;
+-  width: 100px;
+-  height: 27px;
+-  display: flex;
+-  justify-content: center;
++  align-self: flex-start;
++  display: inline-flex;
+   align-items: center;
+-  font-size: ${({ theme }) => theme.sizes.mSmall};
+-  font-weight: ${({ theme }) => theme.fonts.regular};
+-  color: ${({ theme }) => theme.colors.white};
+-  background: ${({ theme }) => theme.colors.otelYellow};
++  height: 20px;
++  padding: 0 7px;
++  border: 1px solid var(--line2);
++  border-radius: 4px;
++  font: 400 10.5px/1 var(--mono);
++  letter-spacing: 0.12em;
++  text-transform: uppercase;
++  color: var(--muted);
+ 
+   ${({ theme }) => theme.breakpoints.desktop} {
+-    width: 190px;
+-    height: 50px;
+-    font-size: ${({ theme }) => theme.sizes.dSmall};
++    align-self: flex-end;
+   }
+ `;
+diff --git a/src/frontend/components/ProductCard/ProductCard.styled.ts b/src/frontend/components/ProductCard/ProductCard.styled.ts
+index a776c5a..880c108 100644
+--- a/src/frontend/components/ProductCard/ProductCard.styled.ts
++++ b/src/frontend/components/ProductCard/ProductCard.styled.ts
+@@ -1,36 +1,103 @@
+ // Copyright The OpenTelemetry Authors
+ // SPDX-License-Identifier: Apache-2.0
++// Modified by Spanlift (2026): white card, square image frame, shimmer while the image loads.
+ 
+ import styled from 'styled-components';
++import { monoLabel } from '../../styles/Label';
+ import RouterLink from 'next/link';
+ 
+ export const Link = styled(RouterLink)`
++  display: block;
++  height: 100%;
+   text-decoration: none;
++  border-radius: ${({ theme }) => theme.radii.card};
++`;
++
++export const ProductCard = styled.div`
++  display: flex;
++  flex-direction: column;
++  height: 100%;
++  background: ${({ theme }) => theme.colors.paper};
++  border: 1px solid ${({ theme }) => theme.colors.line};
++  border-radius: ${({ theme }) => theme.radii.card};
++  overflow: hidden;
++  cursor: pointer;
++  transition: transform 0.35s var(--ease), box-shadow 0.35s var(--ease), border-color 0.2s ease;
++
++  @media (hover: hover) {
++    &:hover {
++      transform: translateY(-2px);
++      border-color: var(--line2);
++      box-shadow: var(--shadow);
++    }
++  }
++`;
++
++export const ImageFrame = styled.div`
++  aspect-ratio: 1 / 1;
++  padding: 14px;
++  background: var(--photo);
++  border-bottom: 1px solid ${({ theme }) => theme.colors.line};
++
++  ${({ theme }) => theme.breakpoints.desktop} {
++    padding: 22px;
++  }
+ `;
+ 
+ export const Image = styled.div<{ $src: string }>`
+   width: 100%;
+-  height: 150px;
+-  background: ${({ $src }) => `url("${$src}")`} no-repeat center;
+-  background-size: contain;
++  height: 100%;
++  border-radius: 6px;
++  ${({ $src, theme }) =>
++    $src
++      ? `background: url("${$src}") no-repeat center / contain; mix-blend-mode: multiply;`
++      : `background: linear-gradient(90deg, ${theme.colors.canvas} 25%, var(--shimmer) 50%, ${theme.colors.canvas} 75%) 0 0 / 200% 100%;
++         animation: shimmer 1.4s linear infinite;`}
++`;
++
++export const Body = styled.div`
++  display: flex;
++  flex-direction: column;
++  gap: 2px;
++  flex: 1;
++  padding: 12px 14px 14px;
+ 
+   ${({ theme }) => theme.breakpoints.desktop} {
+-    height: 300px;
++    padding: 14px 18px 18px;
+   }
+ `;
+ 
+-export const ProductCard = styled.div`
+-  cursor: pointer;
++export const Category = styled.span`
++  ${monoLabel}
++  font-size: 10.5px;
++  margin-bottom: 4px;
+ `;
+ 
+ export const ProductName = styled.p`
+   margin: 0;
+-  margin-top: 10px;
+-  font-size: ${({ theme }) => theme.sizes.dSmall};
++  font-size: 14.5px;
++  font-weight: 500;
++  letter-spacing: -0.015em;
++  color: var(--ink);
++  line-height: 1.35;
++  display: -webkit-box;
++  -webkit-line-clamp: 2;
++  -webkit-box-orient: vertical;
++  overflow: hidden;
++
++  ${({ theme }) => theme.breakpoints.desktop} {
++    font-size: 15px;
++  }
+ `;
+ 
+ export const ProductPrice = styled.p`
+-  margin: 0;
+-  font-size: ${({ theme }) => theme.sizes.dMedium};
+-  font-weight: ${({ theme }) => theme.fonts.bold};
++  margin: auto 0 0;
++  padding-top: 6px;
++  font: 400 13.5px/1 var(--mono);
++  letter-spacing: 0.02em;
++  color: var(--text);
++
++  ${({ theme }) => theme.breakpoints.desktop} {
++    font-size: 14px;
++  }
+ `;
+diff --git a/src/frontend/components/ProductCard/ProductCard.tsx b/src/frontend/components/ProductCard/ProductCard.tsx
+index 655abe6..41ec285 100644
+--- a/src/frontend/components/ProductCard/ProductCard.tsx
++++ b/src/frontend/components/ProductCard/ProductCard.tsx
+@@ -1,5 +1,6 @@
+ // Copyright The OpenTelemetry Authors
+ // SPDX-License-Identifier: Apache-2.0
++// Modified by Spanlift (2026): card layout with category label and an image placeholder while it loads.
+ 
+ import { CypressFields } from '../../utils/enums/CypressFields';
+ import { Product } from '../../protos/demo';
+@@ -22,6 +23,7 @@ const ProductCard = ({
+     id,
+     picture,
+     name,
++    categories = [],
+     priceUsd = {
+       currencyCode: 'USD',
+       units: 0,
+@@ -72,13 +74,16 @@ const ProductCard = ({
+   return (
+     <S.Link href={`/product/${id}`}>
+       <S.ProductCard data-cy={CypressFields.ProductCard}>
+-        <S.Image $src={imageSrc} />
+-        <div>
++        <S.ImageFrame>
++          <S.Image $src={imageSrc} role="img" aria-label={name} />
++        </S.ImageFrame>
++        <S.Body>
++          {!!categories.length && <S.Category>{categories[0]}</S.Category>}
+           <S.ProductName>{name}</S.ProductName>
+           <S.ProductPrice>
+             <ProductPrice price={priceUsd} />
+           </S.ProductPrice>
+-        </div>
++        </S.Body>
+       </S.ProductCard>
+     </S.Link>
+   );
+diff --git a/src/frontend/components/ProductList/ProductList.styled.ts b/src/frontend/components/ProductList/ProductList.styled.ts
+index 3776404..d37d58f 100644
+--- a/src/frontend/components/ProductList/ProductList.styled.ts
++++ b/src/frontend/components/ProductList/ProductList.styled.ts
+@@ -1,14 +1,21 @@
+ // Copyright The OpenTelemetry Authors
+ // SPDX-License-Identifier: Apache-2.0
++// Modified by Spanlift (2026): two cards per row on phones, up to four on wide screens.
+ 
+ import styled from 'styled-components';
+ 
+ export const ProductList = styled.div`
+   display: grid;
+-  grid-template-columns: 1fr;
+-  gap: 24px;
++  grid-template-columns: repeat(2, minmax(0, 1fr));
++  gap: 12px;
+ 
+   ${({ theme }) => theme.breakpoints.desktop} {
+-    grid-template-columns: repeat(3, auto);
++    grid-template-columns: repeat(3, minmax(0, 1fr));
++    gap: 20px;
++  }
++
++  ${({ theme }) => theme.breakpoints.wide} {
++    grid-template-columns: repeat(4, minmax(0, 1fr));
++    gap: 24px;
+   }
+ `;
+diff --git a/src/frontend/components/ProductPrice/ProductPrice.tsx b/src/frontend/components/ProductPrice/ProductPrice.tsx
+index 8dc352a..b8410bb 100644
+--- a/src/frontend/components/ProductPrice/ProductPrice.tsx
++++ b/src/frontend/components/ProductPrice/ProductPrice.tsx
+@@ -1,5 +1,6 @@
+ // Copyright The OpenTelemetry Authors
+ // SPDX-License-Identifier: Apache-2.0
++// Modified by Spanlift (2026): price formatting ($3,599.00).
+ 
+ import { useMemo } from 'react';
+ import getSymbolFromCurrency from 'currency-symbol-map';
+@@ -20,10 +21,15 @@ const ProductPrice = ({ price: { units, currencyCode, nanos } }: IProps) => {
+   );
+ 
+   const total = units + nanos / 1000000000;
++  // "$3,599.00": symbol attached, thousands grouped (fixed locale so server and browser render the same text).
++  const amount = total.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
++  const attach = currencySymbol.length === 1;
+ 
+   return (
+     <span data-cy={CypressFields.ProductPrice}>
+-      {currencySymbol} {total.toFixed(2)}
++      {currencySymbol}
++      {attach ? '' : ' '}
++      {amount}
+     </span>
+   );
+ };
+diff --git a/src/frontend/components/Recommendations/Recommendations.styled.ts b/src/frontend/components/Recommendations/Recommendations.styled.ts
+index 1667be4..2c0d28b 100644
+--- a/src/frontend/components/Recommendations/Recommendations.styled.ts
++++ b/src/frontend/components/Recommendations/Recommendations.styled.ts
+@@ -1,39 +1,39 @@
+ // Copyright The OpenTelemetry Authors
+ // SPDX-License-Identifier: Apache-2.0
++// Modified by Spanlift (2026): same card grid as the home page.
+ 
+ import styled from 'styled-components';
+ 
+ export const Recommendations = styled.section`
+-  display: flex;
+-  margin: 40px 0;
+-  align-items: center;
+-  flex-direction: column;
++  margin: 44px 0 12px;
++
++  ${({ theme }) => theme.breakpoints.desktop} {
++    margin: 72px 0 24px;
++  }
+ `;
+ 
+ export const ProductList = styled.div`
+-  display: flex;
+-  width: 100%;
+-  padding: 0 20px;
+-  flex-direction: column;
+-  gap: 24px;
++  display: grid;
++  grid-template-columns: repeat(2, minmax(0, 1fr));
++  gap: 12px;
+ 
+   ${({ theme }) => theme.breakpoints.desktop} {
+-    display: grid;
+-    grid-template-columns: 1fr 1fr 1fr 1fr;
++    grid-template-columns: repeat(4, minmax(0, 1fr));
++    gap: 20px;
+   }
+ `;
+ 
+ export const TitleContainer = styled.div`
+-  border-top: 1px dashed;
+-  padding: 40px 0;
+-  text-align: center;
+-  width: 100%;
++  padding-top: 28px;
++  margin-bottom: 16px;
++  border-top: 1px solid ${({ theme }) => theme.colors.line};
+ `;
+ 
+ export const Title = styled.h3`
+-  font-size: ${({ theme }) => theme.sizes.mLarge};
++  margin: 0;
++  font-size: 26px;
+ 
+   ${({ theme }) => theme.breakpoints.desktop} {
+-    font-size: ${({ theme }) => theme.sizes.dLarge};
++    font-size: 32px;
+   }
+ `;
+diff --git a/src/frontend/components/Select/Select.styled.ts b/src/frontend/components/Select/Select.styled.ts
+index 319ee59..8e20eed 100644
+--- a/src/frontend/components/Select/Select.styled.ts
++++ b/src/frontend/components/Select/Select.styled.ts
+@@ -1,17 +1,32 @@
+ // Copyright The OpenTelemetry Authors
+ // SPDX-License-Identifier: Apache-2.0
++// Modified by Spanlift (2026): restyled select.
+ 
+ import styled from 'styled-components';
+ 
+ export const Select = styled.select`
+-  width: 100%;
+-  height: 45px;
+-  border: 1px solid ${({ theme }) => theme.colors.borderGray};
+-  padding: 10px 16px;
+-  border-radius: 8px;
+-  position: relative;
+-  width: 100px;
++  -webkit-appearance: none;
++  appearance: none;
++  height: 46px;
++  width: 92px;
++  padding: 0 34px 0 16px;
++  border: 1px solid ${({ theme }) => theme.colors.line2};
++  border-radius: ${({ theme }) => theme.radii.control};
++  background: ${({ theme }) => theme.colors.paper};
++  font: 400 14px/1 var(--mono);
++  color: var(--ink);
+   cursor: pointer;
++  transition: border-color 0.15s ease, box-shadow 0.15s ease;
++
++  &:hover {
++    border-color: ${({ theme }) => theme.colors.ink};
++  }
++
++  &:focus {
++    outline: none;
++    border-color: ${({ theme }) => theme.colors.ink};
++    box-shadow: 0 0 0 3px var(--ring);
++  }
+ `;
+ 
+ export const SelectContainer = styled.div`
+@@ -21,11 +36,17 @@ export const SelectContainer = styled.div`
+ 
+ export const Arrow = styled.img.attrs({
+   src: '/icons/Chevron.svg',
+-  alt: 'select',
++  alt: '',
+ })`
+   position: absolute;
+-  right: 25px;
+-  top: 20px;
++  right: 14px;
++  top: 50%;
+   width: 10px;
+-  height: 5px;
++  height: 10px;
++  transform: translateY(-50%);
++  pointer-events: none;
++
++  [data-theme='dark'] & {
++    filter: invert(1);
++  }
+ `;
+diff --git a/src/frontend/components/ThemeToggle/ThemeToggle.styled.ts b/src/frontend/components/ThemeToggle/ThemeToggle.styled.ts
+new file mode 100644
+index 0000000..44f7daa
+--- /dev/null
++++ b/src/frontend/components/ThemeToggle/ThemeToggle.styled.ts
+@@ -0,0 +1,62 @@
++// Copyright The OpenTelemetry Authors
++// SPDX-License-Identifier: Apache-2.0
++// Added by Spanlift (2026): same switch as the Spanlift console.
++
++import styled from 'styled-components';
++
++export const Flag = styled.button`
++  display: inline-flex;
++  align-items: center;
++  gap: 9px;
++  height: 36px;
++  padding: 0 10px 0 11px;
++  background: var(--btn2);
++  border: 1px solid var(--line2);
++  border-radius: 7px;
++  cursor: pointer;
++  font: 400 11.5px/1 var(--mono);
++  letter-spacing: 0.06em;
++  color: var(--muted);
++
++  @media (max-width: 639px) {
++    padding: 0 9px;
++  }
++`;
++
++export const Key = styled.span`
++  @media (max-width: 899px) {
++    display: none;
++  }
++`;
++
++export const Value = styled.span`
++  color: var(--ink);
++  min-width: 36px;
++  text-align: left;
++
++  @media (max-width: 899px) {
++    display: none;
++  }
++`;
++
++export const Switch = styled.span<{ $on: boolean }>`
++  position: relative;
++  width: 28px;
++  height: 16px;
++  border-radius: 8px;
++  background: ${({ $on }) => ($on ? 'var(--good)' : 'var(--line2)')};
++  transition: background 0.3s;
++
++  i {
++    position: absolute;
++    top: 2px;
++    left: 2px;
++    width: 12px;
++    height: 12px;
++    border-radius: 50%;
++    background: #fff;
++    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
++    transform: translateX(${({ $on }) => ($on ? '12px' : '0')});
++    transition: transform 0.4s var(--ease);
++  }
++`;
+diff --git a/src/frontend/components/ThemeToggle/ThemeToggle.tsx b/src/frontend/components/ThemeToggle/ThemeToggle.tsx
+new file mode 100644
+index 0000000..b3c1c6b
+--- /dev/null
++++ b/src/frontend/components/ThemeToggle/ThemeToggle.tsx
+@@ -0,0 +1,65 @@
++// Copyright The OpenTelemetry Authors
++// SPDX-License-Identifier: Apache-2.0
++// Added by Spanlift (2026): the light/dark switch, shared with the Spanlift console and the shop assistant.
++// The theme lives on <html data-theme> (set before first paint by pages/_document) and in
++// localStorage["spanlift-theme"]. The console, the shop and the assistant run on different ports,
++// so links between them carry it as ?theme=.
++
++import { useSyncExternalStore } from 'react';
++import * as S from './ThemeToggle.styled';
++
++type Theme = 'light' | 'dark';
++const KEY = 'spanlift-theme';
++
++const read = (): Theme => (document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
++
++const subscribe = (onChange: () => void) => {
++  const observer = new MutationObserver(onChange);
++  observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
++  // Another tab of the shop changed the theme.
++  const onStorage = (e: StorageEvent) => {
++    if (e.key === KEY && (e.newValue === 'dark' || e.newValue === 'light')) {
++      document.documentElement.dataset.theme = e.newValue;
++    }
++  };
++  window.addEventListener('storage', onStorage);
++  return () => {
++    observer.disconnect();
++    window.removeEventListener('storage', onStorage);
++  };
++};
++
++export const useTheme = (): Theme => useSyncExternalStore(subscribe, read, () => 'light');
++
++/** Adds ?theme= to a link into another Spanlift page, so it opens in the same theme. */
++export const withTheme = (url: string, theme: Theme) => {
++  if (!url) return url;
++  return `${url}${url.includes('?') ? '&' : '?'}theme=${theme}`;
++};
++
++const ThemeToggle = () => {
++  const theme = useTheme();
++  const dark = theme === 'dark';
++
++  const toggle = () => {
++    const next: Theme = dark ? 'light' : 'dark';
++    document.documentElement.dataset.theme = next;
++    try {
++      localStorage.setItem(KEY, next);
++    } catch {
++      // private mode: the switch still works for this page
++    }
++  };
++
++  return (
++    <S.Flag type="button" role="switch" aria-checked={dark} aria-label="Dark theme" onClick={toggle} title="Light or dark">
++      <S.Key>theme</S.Key>
++      <S.Switch $on={dark}>
++        <i />
++      </S.Switch>
++      <S.Value>{theme}</S.Value>
++    </S.Flag>
++  );
++};
++
++export default ThemeToggle;
+diff --git a/src/frontend/components/ThemeToggle/index.ts b/src/frontend/components/ThemeToggle/index.ts
+new file mode 100644
+index 0000000..7e17fde
+--- /dev/null
++++ b/src/frontend/components/ThemeToggle/index.ts
+@@ -0,0 +1,5 @@
++// Copyright The OpenTelemetry Authors
++// SPDX-License-Identifier: Apache-2.0
++// Added by Spanlift (2026).
++
++export { default, useTheme, withTheme } from './ThemeToggle';
+diff --git a/src/frontend/pages/404.tsx b/src/frontend/pages/404.tsx
+index 2a89a76..8f076b0 100644
+--- a/src/frontend/pages/404.tsx
++++ b/src/frontend/pages/404.tsx
+@@ -1,5 +1,6 @@
+ // Copyright The OpenTelemetry Authors
+ // SPDX-License-Identifier: Apache-2.0
++// Modified by Spanlift (2026): page title.
+ 
+ import { NextPage } from 'next';
+ import Head from 'next/head';
+@@ -12,7 +13,7 @@ const NotFoundPage: NextPage = () => {
+   return (
+     <>
+       <Head>
+-        <title>Otel Demo - Page Not Found</title>
++        <title>Page not found · Astronomy Shop</title>
+       </Head>
+       <S.Container>
+         <S.Code>404</S.Code>
+diff --git a/src/frontend/pages/500.tsx b/src/frontend/pages/500.tsx
+index f7639c4..85dd779 100644
+--- a/src/frontend/pages/500.tsx
++++ b/src/frontend/pages/500.tsx
+@@ -1,5 +1,6 @@
+ // Copyright The OpenTelemetry Authors
+ // SPDX-License-Identifier: Apache-2.0
++// Modified by Spanlift (2026): page title.
+ 
+ import { NextPage } from 'next';
+ import Head from 'next/head';
+@@ -12,7 +13,7 @@ const ServerErrorPage: NextPage = () => {
+   return (
+     <>
+       <Head>
+-        <title>Otel Demo - Server Error</title>
++        <title>Something went wrong · Astronomy Shop</title>
+       </Head>
+       <S.Container>
+         <S.Code>500</S.Code>
+diff --git a/src/frontend/pages/_app.tsx b/src/frontend/pages/_app.tsx
+index d4ad32f..1660bba 100755
+--- a/src/frontend/pages/_app.tsx
++++ b/src/frontend/pages/_app.tsx
+@@ -1,5 +1,6 @@
+ // Copyright The OpenTelemetry Authors
+ // SPDX-License-Identifier: Apache-2.0
++// Modified by Spanlift (2026): NEXT_PUBLIC_ASSISTANT_URL on window.ENV.
+ 
+ import '../styles/globals.css';
+ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+@@ -21,6 +22,7 @@ declare global {
+       NEXT_PUBLIC_OTEL_SERVICE_NAME?: string;
+       NEXT_PUBLIC_OTEL_EXPORTER_OTLP_TRACES_ENDPOINT?: string;
+       NEXT_PUBLIC_OTEL_EXPORTER_OTLP_LOGS_ENDPOINT?: string;
++      NEXT_PUBLIC_ASSISTANT_URL?: string;
+       IS_SYNTHETIC_REQUEST?: string;
+     };
+   }
+diff --git a/src/frontend/pages/_document.tsx b/src/frontend/pages/_document.tsx
+index 8e1a342..8742a66 100644
+--- a/src/frontend/pages/_document.tsx
++++ b/src/frontend/pages/_document.tsx
+@@ -1,5 +1,7 @@
+ // Copyright The OpenTelemetry Authors
+ // SPDX-License-Identifier: Apache-2.0
++// Modified by Spanlift (2026): passes ASSISTANT_URL to the page (link to the shop assistant); Geist fonts;
++// light/dark theme set before first paint (same rule and storage key as the Spanlift console).
+ 
+ import Document, { DocumentContext, Html, Head, Main, NextScript } from 'next/document';
+ import { ServerStyleSheet } from 'styled-components';
+@@ -11,8 +13,11 @@ const {
+   PUBLIC_OTEL_EXPORTER_OTLP_TRACES_ENDPOINT,
+   PUBLIC_OTEL_EXPORTER_OTLP_LOGS_ENDPOINT,
+   OTEL_COLLECTOR_HOST,
++  ASSISTANT_URL,
+ } = process.env;
+ 
++const themeScript = `(function(){var d=document.documentElement,q=new URLSearchParams(location.search).get('theme'),t;try{t=q||localStorage.getItem('spanlift-theme');if(q==='dark'||q==='light')localStorage.setItem('spanlift-theme',q)}catch(e){}d.dataset.theme=t==='dark'||t==='light'?t:(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')})();`;
++
+ export default class MyDocument extends Document<{ envString: string }> {
+   static async getInitialProps(ctx: DocumentContext) {
+     const sheet = new ServerStyleSheet();
+@@ -43,6 +48,7 @@ export default class MyDocument extends Document<{ envString: string }> {
+           NEXT_PUBLIC_OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: '${otlpTracesEndpoint}',
+           NEXT_PUBLIC_OTEL_EXPORTER_OTLP_LOGS_ENDPOINT: '${otlpLogsEndpoint}',
+           IS_SYNTHETIC_REQUEST: '${isSyntheticRequest}',
++          NEXT_PUBLIC_ASSISTANT_URL: '${(ASSISTANT_URL || '').replace(/['"\\<>]/g, '')}',
+         };`;
+       return {
+         ...initialProps,
+@@ -56,14 +62,18 @@ export default class MyDocument extends Document<{ envString: string }> {
+ 
+   render() {
+     return (
+-      <Html>
++      <Html lang="en">
+         <Head>
++          <meta name="theme-color" media="(prefers-color-scheme: light)" content="#FDFCFC" />
++          <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0A0A0B" />
+           <link rel="preconnect" href="https://fonts.googleapis.com" />
+           <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+           <link
+-            href="https://fonts.googleapis.com/css2?family=Open+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,300;1,400;1,500;1,600;1,700;1,800&display=swap"
++            href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400..600&display=swap"
+             rel="stylesheet"
+           />
++          {/* Same rule as the Spanlift console: ?theme= first, then the saved choice, then the system setting. */}
++          <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+         </Head>
+         <body>
+           <Main />
+diff --git a/src/frontend/pages/cart/checkout/[orderId]/index.tsx b/src/frontend/pages/cart/checkout/[orderId]/index.tsx
+index 68e5577..9cb6925 100644
+--- a/src/frontend/pages/cart/checkout/[orderId]/index.tsx
++++ b/src/frontend/pages/cart/checkout/[orderId]/index.tsx
+@@ -1,5 +1,6 @@
+ // Copyright The OpenTelemetry Authors
+ // SPDX-License-Identifier: Apache-2.0
++// Modified by Spanlift (2026): restyled confirmation; tolerates a missing order in the URL.
+ 
+ import { NextPage } from 'next';
+ import Head from 'next/head';
+@@ -18,7 +19,7 @@ import { IProductCheckout } from '../../../../types/Cart';
+ 
+ const Checkout: NextPage = () => {
+   const { query } = useRouter();
+-  const { orderId, items = [], shippingAddress, shippingCost = { units: 0, currencyCode: 'USD', nanos: 0 } } = JSON.parse((query.order || '{}') as string) as IProductCheckout;
++  const { orderId, items = [], shippingAddress = {} as IProductCheckout['shippingAddress'], shippingCost = { units: 0, currencyCode: 'USD', nanos: 0 } } = JSON.parse((query.order || '{}') as string) as IProductCheckout;
+ 
+   const orderTotal = useMemo<Money>(() => {
+     const itemsTotal = items.reduce((acc, { item, cost = { units: 0, nanos: 0, currencyCode: 'USD' } }) => {
+@@ -45,12 +46,17 @@ const Checkout: NextPage = () => {
+       contextKeys={[...new Set(items.flatMap(({ item }) => item.product.categories))]}
+     >
+       <Head>
+-        <title>Otel Demo - Checkout</title>
++        <title>Order placed · Astronomy Shop</title>
+       </Head>
+       <Layout>
+         <S.Checkout>
+           <S.Container>
+             <S.LeftColumn>
++              <S.Tick aria-hidden="true">
++                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
++                  <path d="M5 12.5l4.5 4.5L19 7.5" />
++                </svg>
++              </S.Tick>
+               <S.Title>Your order is complete!</S.Title>
+               <S.Subtitle>We&apos;ve sent you a confirmation email.</S.Subtitle>
+               <S.OrderInfo>
+@@ -62,7 +68,9 @@ const Checkout: NextPage = () => {
+             <S.RightColumn>
+               <S.SectionTitle>Shipping Address</S.SectionTitle>
+               <S.AddressText>{shippingAddress.streetAddress}</S.AddressText>
+-              <S.AddressText>{shippingAddress.city}, {shippingAddress.state} {shippingAddress.zipCode}</S.AddressText>
++              <S.AddressText>
++                {shippingAddress.city}, {shippingAddress.state} {shippingAddress.zipCode}
++              </S.AddressText>
+               <S.AddressText>{shippingAddress.country}</S.AddressText>
+             </S.RightColumn>
+ 
+@@ -110,8 +118,8 @@ const Checkout: NextPage = () => {
+             </S.ItemsSection>
+ 
+             <S.ButtonContainer>
+-              <Link href="/">
+-                <Button type="submit">Continue Shopping</Button>
++              <Link href="/#hot-products">
++                <Button type="button">Continue Shopping</Button>
+               </Link>
+             </S.ButtonContainer>
+           </S.Container>
+diff --git a/src/frontend/pages/cart/index.tsx b/src/frontend/pages/cart/index.tsx
+index 9899283..47ae012 100644
+--- a/src/frontend/pages/cart/index.tsx
++++ b/src/frontend/pages/cart/index.tsx
+@@ -1,5 +1,6 @@
+ // Copyright The OpenTelemetry Authors
+ // SPDX-License-Identifier: Apache-2.0
++// Modified by Spanlift (2026): page title.
+ 
+ import { NextPage } from 'next';
+ import Head from 'next/head';
+@@ -22,7 +23,7 @@ const Cart: NextPage = () => {
+       contextKeys={[...new Set(items.flatMap(({ product }) => product.categories))]}
+     >
+       <Head>
+-        <title>Otel Demo - Cart</title>
++        <title>Cart · Astronomy Shop</title>
+       </Head>
+       <Layout>
+         <S.Cart>
+diff --git a/src/frontend/pages/index.tsx b/src/frontend/pages/index.tsx
+index e59626c..79a8850 100755
+--- a/src/frontend/pages/index.tsx
++++ b/src/frontend/pages/index.tsx
+@@ -1,8 +1,10 @@
+ // Copyright The OpenTelemetry Authors
+ // SPDX-License-Identifier: Apache-2.0
++// Modified by Spanlift (2026): category filter and restyled product grid.
+ 
+ import { NextPage } from 'next';
+ import Head from 'next/head';
++import { useMemo, useState } from 'react';
+ import Layout from '../components/Layout';
+ import ProductList from '../components/ProductList';
+ import * as S from '../styles/Home.styled';
+@@ -12,17 +14,32 @@ import Banner from '../components/Banner';
+ import { CypressFields } from '../utils/enums/CypressFields';
+ import { useCurrency } from '../providers/Currency.provider';
+ 
++const ALL = 'all';
++
+ const Home: NextPage = () => {
+   const { selectedCurrency } = useCurrency();
+-  const { data: productList = [] } = useQuery({
++  const { data: productList = [], isPending } = useQuery({
+     queryKey: ['products', selectedCurrency],
+     queryFn: () => ApiGateway.listProducts(selectedCurrency),
+   });
++  const [category, setCategory] = useState(ALL);
++
++  // Every category the products carry, most common first.
++  const categories = useMemo(() => {
++    const counts = new Map<string, number>();
++    productList.forEach(({ categories: cats = [] }) => cats.forEach(c => counts.set(c, (counts.get(c) || 0) + 1)));
++    return [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([c]) => c);
++  }, [productList]);
++
++  const shown = useMemo(
++    () => (category === ALL ? productList : productList.filter(({ categories: cats = [] }) => cats.includes(category))),
++    [productList, category]
++  );
+ 
+   return (
+     <Layout>
+       <Head>
+-        <title>Otel Demo - Home</title>
++        <title>Astronomy Shop</title>
+       </Head>
+       <S.Home data-cy={CypressFields.HomePage}>
+         <Banner />
+@@ -30,10 +47,26 @@ const Home: NextPage = () => {
+           <S.Row>
+             <S.Content>
+               <S.HotProducts>
+-                <S.HotProductsTitle data-cy={CypressFields.HotProducts} id="hot-products">
+-                  Hot Products
+-                </S.HotProductsTitle>
+-                <ProductList productList={productList} />
++                <S.SectionHead>
++                  <S.HotProductsTitle data-cy={CypressFields.HotProducts} id="hot-products">
++                    Hot Products
++                  </S.HotProductsTitle>
++                  {!isPending && (
++                    <S.Count>
++                      {shown.length} product{shown.length === 1 ? '' : 's'}
++                    </S.Count>
++                  )}
++                </S.SectionHead>
++                {categories.length > 1 && (
++                  <S.Filters role="group" aria-label="Filter by category">
++                    {[ALL, ...categories].map(c => (
++                      <S.Filter key={c} type="button" aria-pressed={category === c} onClick={() => setCategory(c)}>
++                        {c === ALL ? 'All' : c}
++                      </S.Filter>
++                    ))}
++                  </S.Filters>
++                )}
++                {isPending ? <S.Loading>Loading products…</S.Loading> : <ProductList productList={shown} />}
+               </S.HotProducts>
+             </S.Content>
+           </S.Row>
+diff --git a/src/frontend/pages/product/[productId]/index.tsx b/src/frontend/pages/product/[productId]/index.tsx
+index 92bf0e5..0aff8d4 100644
+--- a/src/frontend/pages/product/[productId]/index.tsx
++++ b/src/frontend/pages/product/[productId]/index.tsx
+@@ -1,13 +1,16 @@
+ // Copyright The OpenTelemetry Authors
+ // SPDX-License-Identifier: Apache-2.0
++// Modified by Spanlift (2026): restyled product page, add-to-cart progress state, link to the shop assistant.
+ 
+ import { NextPage } from 'next';
+ import Head from 'next/head';
+ import Image from 'next/image';
++import Link from 'next/link';
+ import { useRouter } from 'next/router';
+ import { useCallback, useState } from 'react';
+ import { useQuery } from '@tanstack/react-query';
+ import Ad from '../../../components/Ad';
++import AskAssistant from '../../../components/AskAssistant';
+ import Layout from '../../../components/Layout';
+ import ProductPrice from '../../../components/ProductPrice';
+ import Recommendations from '../../../components/Recommendations';
+@@ -25,6 +28,7 @@ const quantityOptions = new Array(10).fill(0).map((_, i) => i + 1);
+ const ProductDetail: NextPage = () => {
+   const { push, query } = useRouter();
+   const [quantity, setQuantity] = useState(1);
++  const [isAdding, setIsAdding] = useState(false);
+   const {
+     addItem,
+     cart: { items },
+@@ -36,6 +40,7 @@ const ProductDetail: NextPage = () => {
+   if (quantityProductId !== productId) {
+     setQuantityProductId(productId);
+     setQuantity(1);
++    setIsAdding(false);
+   }
+ 
+   const {
+@@ -57,12 +62,18 @@ const ProductDetail: NextPage = () => {
+   const showImage = !!picture || isPending;
+ 
+   const onAddItem = useCallback(async () => {
+-    await addItem({
+-      productId,
+-      quantity,
+-    });
+-    push('/cart');
+-  }, [addItem, productId, quantity, push]);
++    if (isAdding) return;
++    setIsAdding(true);
++    try {
++      await addItem({
++        productId,
++        quantity,
++      });
++      push('/cart');
++    } catch {
++      setIsAdding(false);
++    }
++  }, [addItem, productId, quantity, push, isAdding]);
+ 
+   return (
+     <AdProvider
+@@ -70,39 +81,59 @@ const ProductDetail: NextPage = () => {
+       contextKeys={[...new Set(categories)]}
+     >
+       <Head>
+-        <title>Otel Demo - Product</title>
++        <title>{name ? `${name} · Astronomy Shop` : 'Astronomy Shop'}</title>
+       </Head>
+       <Layout>
+         <S.ProductDetail data-cy={CypressFields.ProductDetail}>
++          <S.Back>
++            <Link href="/#hot-products">← All products</Link>
++          </S.Back>
+           <S.Container>
+             {showImage ? (
+-              <S.Image
+-                $src={picture ? `/images/products/${picture}` : ''}
+-                data-cy={CypressFields.ProductPicture}
+-              />
++              <S.ImageFrame>
++                <S.Image
++                  $src={picture ? `/images/products/${picture}` : ''}
++                  data-cy={CypressFields.ProductPicture}
++                  role="img"
++                  aria-label={name || 'Product photo'}
++                />
++              </S.ImageFrame>
+             ) : null}
+             {isPending ? <S.DetailsPlaceholder /> : (
+               <S.Details $fullWidth={!showImage}>
++                {!!categories?.length && (
++                  <S.Categories>
++                    {categories.map(c => (
++                      <span key={c}>{c}</span>
++                    ))}
++                  </S.Categories>
++                )}
+                 <S.Name data-cy={CypressFields.ProductName}>{name}</S.Name>
+-                <S.Description data-cy={CypressFields.ProductDescription}>{description}</S.Description>
+                 <S.ProductPrice>
+                   <ProductPrice price={priceUsd} />
+                 </S.ProductPrice>
+-                <S.Text>Quantity</S.Text>
+-                <Select
+-                  data-cy={CypressFields.ProductQuantity}
+-                  onChange={event => setQuantity(+event.target.value)}
+-                  value={quantity}
+-                >
+-                  {quantityOptions.map(option => (
+-                    <option key={option} value={option}>
+-                      {option}
+-                    </option>
+-                  ))}
+-                </Select>
+-                <S.AddToCart data-cy={CypressFields.ProductAddToCart} onClick={onAddItem}>
+-                  <Image src="/icons/Cart.svg" height="15" width="15" alt="cart" /> Add To Cart
+-                </S.AddToCart>
++                <S.Description data-cy={CypressFields.ProductDescription}>{description}</S.Description>
++                <S.BuyRow>
++                  <S.QuantityField>
++                    <S.QuantityLabel htmlFor="quantity">Quantity</S.QuantityLabel>
++                    <Select
++                      id="quantity"
++                      data-cy={CypressFields.ProductQuantity}
++                      onChange={event => setQuantity(+event.target.value)}
++                      value={quantity}
++                    >
++                      {quantityOptions.map(option => (
++                        <option key={option} value={option}>
++                          {option}
++                        </option>
++                      ))}
++                    </Select>
++                  </S.QuantityField>
++                  <S.AddToCart data-cy={CypressFields.ProductAddToCart} onClick={onAddItem} disabled={isAdding}>
++                    <Image src="/icons/Cart.svg" height="16" width="16" alt="" /> {isAdding ? 'Adding…' : 'Add To Cart'}
++                  </S.AddToCart>
++                </S.BuyRow>
++                <AskAssistant productId={productId} />
+               </S.Details>
+             )}
+           </S.Container>
+diff --git a/src/frontend/styles/Cart.styled.ts b/src/frontend/styles/Cart.styled.ts
+index e8348cf..2c548e4 100644
+--- a/src/frontend/styles/Cart.styled.ts
++++ b/src/frontend/styles/Cart.styled.ts
+@@ -1,59 +1,72 @@
+ // Copyright The OpenTelemetry Authors
+ // SPDX-License-Identifier: Apache-2.0
++// Modified by Spanlift (2026): two-column cart (items | checkout) on wide screens.
+ 
+ import styled from 'styled-components';
+ import Button from '../components/Button';
+ 
+ export const Cart = styled.div`
+-  margin: 24px;
++  width: 100%;
++  max-width: ${({ theme }) => theme.layout.maxWidth};
++  margin: 0 auto;
++  padding: 20px 16px 0;
+ 
+   ${({ theme }) => theme.breakpoints.desktop} {
+-    margin: 100px;
++    padding: 40px 32px 0;
+   }
+ `;
+ 
+ export const Container = styled.div`
+-  display: flex;
+-  flex-direction: column;
++  display: grid;
++  grid-template-columns: minmax(0, 1fr);
+   gap: 24px;
++
++  ${({ theme }) => theme.breakpoints.wide} {
++    grid-template-columns: minmax(0, 1fr) 440px;
++    gap: 40px;
++    align-items: start;
++  }
++`;
++
++export const ItemsColumn = styled.div`
++  min-width: 0;
+ `;
+ 
+ export const CarTitle = styled.h1`
+   margin: 0;
++  font-size: 32px;
++
++  ${({ theme }) => theme.breakpoints.desktop} {
++    font-size: 44px;
++  }
+ `;
+ 
+ export const Header = styled.div`
+-  margin-bottom: 50px;
+   display: flex;
+-  flex-direction: column;
+-  gap: 5px;
+-  align-items: start;
+-
+-  ${({ theme }) => theme.breakpoints.desktop} {
+-    flex-direction: row;
+-    justify-content: space-between;
+-    align-items: center;
+-  }
++  align-items: baseline;
++  justify-content: space-between;
++  gap: 12px;
++  margin-bottom: 16px;
+ `;
+ 
+ export const Title = styled.h1`
+   text-align: center;
+   margin: 0;
+-  font-size: ${({ theme }) => theme.sizes.mLarge};
++  font-size: 28px;
+ 
+   ${({ theme }) => theme.breakpoints.desktop} {
+-    font-size: ${({ theme }) => theme.sizes.dLarge};
++    font-size: 36px;
+   }
+ `;
+ 
+-export const Subtitle = styled.h3`
++export const Subtitle = styled.p`
+   text-align: center;
+   margin: 0;
+-  font-size: ${({ theme }) => theme.sizes.mMedium};
+-  color: ${({ theme }) => theme.colors.textLightGray};
++  font-size: 15px;
++  color: ${({ theme }) => theme.colors.muted};
+ 
+   ${({ theme }) => theme.breakpoints.desktop} {
+-    font-size: ${({ theme }) => theme.sizes.dMedium};
++    font-size: 17px;
+   }
+ `;
+ 
+@@ -61,29 +74,37 @@ export const ButtonContainer = styled.div`
+   display: flex;
+   justify-content: center;
+   align-items: center;
++  margin-top: 8px;
++`;
++
++export const EmptyIcon = styled.div`
++  display: grid;
++  place-items: center;
++  width: 56px;
++  height: 56px;
++  border-radius: 10px;
++  border: 1px solid var(--line);
++  background: var(--panel);
++  color: var(--ink);
+ `;
+ 
+ export const EmptyCartContainer = styled.div`
+   display: flex;
+   flex-direction: column;
+-  gap: 28px;
++  gap: 12px;
+   align-items: center;
+   justify-content: center;
+-  margin-bottom: 120px;
+-  margin-top: 24px;
+-
+-  ${({ theme }) => theme.breakpoints.desktop} {
+-    display: grid;
+-    grid-template-columns: auto;
+-  }
++  padding: 48px 20px;
++  margin: 8px 0 24px;
++  border: 1px solid ${({ theme }) => theme.colors.line};
++  border-radius: ${({ theme }) => theme.radii.card};
++  background: ${({ theme }) => theme.colors.paper};
++  animation: rise 0.3s ease-out both;
+ `;
+ 
+ export const EmptyCartButton = styled(Button)`
+-  font-weight: ${({ theme }) => theme.fonts.regular};
+-  color: ${({ theme }) => theme.colors.otelRed};
+-  padding: 0;
+-
+-  ${({ theme }) => theme.breakpoints.desktop} {
+-    width: inherit;
+-  }
++  font: 400 11.5px/1 var(--mono);
++  letter-spacing: 0.12em;
++  text-transform: uppercase;
++  color: var(--bad);
+ `;
+diff --git a/src/frontend/styles/Checkout.styled.ts b/src/frontend/styles/Checkout.styled.ts
+index 629ce1b..cfac457 100644
+--- a/src/frontend/styles/Checkout.styled.ts
++++ b/src/frontend/styles/Checkout.styled.ts
+@@ -1,71 +1,88 @@
+ // Copyright The OpenTelemetry Authors
+ // SPDX-License-Identifier: Apache-2.0
++// Modified by Spanlift (2026): restyled order confirmation.
+ 
+ import styled from 'styled-components';
++import { monoLabel } from './Label';
+ 
+ export const Checkout = styled.div`
+-  margin: 20px;
++  width: 100%;
++  max-width: ${({ theme }) => theme.layout.maxWidth};
++  margin: 0 auto;
++  padding: 24px 16px 0;
+ 
+   ${({ theme }) => theme.breakpoints.desktop} {
+-    margin: 100px;
++    padding: 48px 32px 0;
+   }
+ `;
+ 
+ export const Container = styled.div`
+   display: flex;
+   flex-direction: column;
+-  gap: 28px;
+-  margin-bottom: 120px;
++  gap: 20px;
++  margin-bottom: 24px;
++  animation: rise 0.35s ease-out both;
+ 
+   ${({ theme }) => theme.breakpoints.desktop} {
+     display: grid;
+-    grid-template-columns: 1fr 1fr;
++    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+     grid-template-areas:
+-      "left right"
+-      "items items"
+-      "button button";
+-    gap: 40px;
++      'left right'
++      'items right'
++      'button button';
++    gap: 24px 40px;
++    align-items: start;
+   }
+ `;
+ 
+ export const LeftColumn = styled.div`
+   display: flex;
+   flex-direction: column;
+-  gap: 16px;
++  align-items: center;
++  gap: 8px;
++  text-align: center;
+ 
+   ${({ theme }) => theme.breakpoints.desktop} {
+     grid-area: left;
++    align-items: flex-start;
++    text-align: left;
+   }
+ `;
+ 
++export const Tick = styled.div`
++  display: grid;
++  place-items: center;
++  width: 48px;
++  height: 48px;
++  border-radius: 10px;
++  margin-bottom: 8px;
++  border: 1px solid var(--good-line);
++  background: var(--good-bg);
++  color: var(--good);
++`;
++
+ export const SectionTitle = styled.h4`
+-  margin: 0 0 12px 0;
+-  font-size: ${({ theme }) => theme.sizes.mLarge};
+-  color: ${({ theme }) => theme.colors.textGray};
+-  text-align: left;
++  margin: 0 0 10px 0;
++  ${monoLabel}
+ `;
+ 
+ export const RightColumn = styled.div`
+   display: flex;
+   flex-direction: column;
+-  gap: 8px;
+-  padding: 20px;
+-  background-color: ${({ theme }) => theme.colors.backgroundGray};
+-  border-radius: 8px;
++  gap: 2px;
++  padding: 18px 20px;
++  background-color: ${({ theme }) => theme.colors.canvas};
++  border-radius: ${({ theme }) => theme.radii.card};
+ 
+   ${({ theme }) => theme.breakpoints.desktop} {
+     grid-area: right;
+   }
+-
+-  ${SectionTitle} {
+-    text-align: right;
+-  }
+ `;
+ 
+ export const ItemsSection = styled.div`
+   display: flex;
+   flex-direction: column;
+-  gap: 24px;
++  gap: 8px;
+ 
+   ${({ theme }) => theme.breakpoints.desktop} {
+     grid-area: items;
+@@ -73,33 +90,31 @@ export const ItemsSection = styled.div`
+ `;
+ 
+ export const Title = styled.h1`
+-  text-align: center;
+   margin: 0;
+-  font-size: ${({ theme }) => theme.sizes.mLarge};
++  font-size: 34px;
+ 
+   ${({ theme }) => theme.breakpoints.desktop} {
+-    text-align: left;
+-    font-size: ${({ theme }) => theme.sizes.dLarge};
++    font-size: 52px;
+   }
+ `;
+ 
+-export const Subtitle = styled.h3`
+-  text-align: center;
++export const Subtitle = styled.p`
+   margin: 0;
+-  font-size: ${({ theme }) => theme.sizes.mMedium};
+-  color: ${({ theme }) => theme.colors.textLightGray};
++  font-size: 15px;
++  color: ${({ theme }) => theme.colors.muted};
+ 
+   ${({ theme }) => theme.breakpoints.desktop} {
+-    text-align: left;
+-    font-size: ${({ theme }) => theme.sizes.dMedium};
++    font-size: 17px;
+   }
+ `;
+ 
+ export const OrderInfo = styled.div`
+   display: flex;
+-  gap: 8px;
++  flex-wrap: wrap;
++  align-items: center;
+   justify-content: center;
+-  margin-top: 8px;
++  gap: 8px;
++  margin-top: 6px;
+ 
+   ${({ theme }) => theme.breakpoints.desktop} {
+     justify-content: flex-start;
+@@ -107,42 +122,52 @@ export const OrderInfo = styled.div`
+ `;
+ 
+ export const InfoLabel = styled.span`
+-  font-weight: ${({ theme }) => theme.fonts.bold};
+-  color: ${({ theme }) => theme.colors.textGray};
++  ${monoLabel}
+ `;
+ 
+ export const InfoValue = styled.span`
+-  color: ${({ theme }) => theme.colors.textGray};
++  font: 400 12.5px/1.4 var(--mono);
++  padding: 3px 8px;
++  border: 1px solid var(--line2);
++  border-radius: 4px;
++  color: var(--ink);
++  overflow-wrap: anywhere;
+ `;
+ 
+ export const AddressText = styled.p`
+-  margin: 4px 0;
+-  font-size: ${({ theme }) => theme.sizes.mMedium};
+-  color: ${({ theme }) => theme.colors.textGray};
+-  text-align: right;
++  margin: 2px 0;
++  font-size: 15px;
+ `;
+ 
+ export const ItemList = styled.div`
+   display: flex;
+   flex-direction: column;
+-  gap: 16px;
++  background: ${({ theme }) => theme.colors.paper};
++  border: 1px solid ${({ theme }) => theme.colors.line};
++  border-radius: ${({ theme }) => theme.radii.card};
++  padding: 0 16px;
+ `;
+ 
+ export const OrderItem = styled.div`
+   display: flex;
+-  gap: 16px;
++  gap: 14px;
+   align-items: center;
+-  padding: 16px;
+-  background-color: ${({ theme }) => theme.colors.white};
+-  border: 1px solid ${({ theme }) => theme.colors.lightBorderGray};
+-  border-radius: 8px;
++  padding: 14px 0;
++  border-bottom: 1px solid ${({ theme }) => theme.colors.line};
++
++  &:last-child {
++    border-bottom: 0;
++  }
+ `;
+ 
+ export const ItemImage = styled.img`
+-  width: 80px;
+-  height: 80px;
++  width: 64px;
++  height: 64px;
++  padding: 6px;
+   object-fit: contain;
+-  border-radius: 5px;
++  background: #fff;
++  border: 1px solid ${({ theme }) => theme.colors.line};
++  border-radius: 8px;
+   flex-shrink: 0;
+ `;
+ 
+@@ -150,25 +175,26 @@ export const ItemDetails = styled.div`
+   flex: 1;
+   display: flex;
+   flex-direction: column;
+-  gap: 4px;
++  gap: 2px;
++  min-width: 0;
+ `;
+ 
+ export const ItemName = styled.h5`
+   margin: 0;
+-  font-size: ${({ theme }) => theme.sizes.mLarge};
+-  font-weight: ${({ theme }) => theme.fonts.regular};
++  font-size: 15px;
++  font-weight: 500;
++  letter-spacing: -0.015em;
+ `;
+ 
+ export const ItemQuantity = styled.p`
+   margin: 0;
+-  font-size: ${({ theme }) => theme.sizes.mMedium};
+-  color: ${({ theme }) => theme.colors.textLightGray};
++  font-size: 13px;
++  color: ${({ theme }) => theme.colors.muted};
+ `;
+ 
+ export const ItemPrice = styled.div`
+-  font-size: ${({ theme }) => theme.sizes.mLarge};
+-  font-weight: ${({ theme }) => theme.fonts.bold};
+-  color: ${({ theme }) => theme.colors.textGray};
++  font: 400 14px/1.4 var(--mono);
++  color: var(--ink);
+   text-align: right;
+   white-space: nowrap;
+ `;
+@@ -176,40 +202,37 @@ export const ItemPrice = styled.div`
+ export const OrderSummary = styled.div`
+   display: flex;
+   flex-direction: column;
+-  gap: 12px;
+-  padding: 24px;
+-  background-color: ${({ theme }) => theme.colors.backgroundGray};
+-  border-radius: 8px;
+-  margin-top: 16px;
++  gap: 8px;
++  padding: 16px 18px;
++  background-color: ${({ theme }) => theme.colors.canvas};
++  border-radius: ${({ theme }) => theme.radii.card};
+ `;
+ 
+ export const SummaryRow = styled.div`
+   display: flex;
+   justify-content: space-between;
+   align-items: center;
+-  font-size: ${({ theme }) => theme.sizes.mMedium};
+-  color: ${({ theme }) => theme.colors.textGray};
++  font-size: 15px;
++  color: ${({ theme }) => theme.colors.ink2};
+ `;
+ 
+ export const TotalRow = styled.div`
+   display: flex;
+   justify-content: space-between;
+   align-items: center;
+-  padding-top: 12px;
+-  border-top: 2px solid ${({ theme }) => theme.colors.borderGray};
+-  margin-top: 8px;
++  padding-top: 10px;
++  border-top: 1px solid ${({ theme }) => theme.colors.line2};
+ `;
+ 
+ export const TotalLabel = styled.span`
+-  font-size: ${({ theme }) => theme.sizes.mLarge};
+-  font-weight: ${({ theme }) => theme.fonts.bold};
+-  color: ${({ theme }) => theme.colors.textGray};
++  font-size: 17px;
++  font-weight: 500;
++  color: var(--ink);
+ `;
+ 
+ export const TotalAmount = styled.span`
+-  font-size: ${({ theme }) => theme.sizes.mLarge};
+-  font-weight: ${({ theme }) => theme.fonts.bold};
+-  color: ${({ theme }) => theme.colors.textGray};
++  font: 400 17px/1.2 var(--mono);
++  color: var(--ink);
+ `;
+ 
+ export const ButtonContainer = styled.div`
+@@ -219,6 +242,7 @@ export const ButtonContainer = styled.div`
+ 
+   ${({ theme }) => theme.breakpoints.desktop} {
+     grid-area: button;
++    justify-content: flex-start;
+   }
+ `;
+ 
+@@ -228,7 +252,7 @@ export const DataRow = styled.div`
+   justify-content: space-between;
+   grid-template-columns: 1fr 1fr;
+   padding: 10px 0;
+-  border-top: solid 1px rgba(154, 160, 166, 0.5);
++  border-top: solid 1px ${({ theme }) => theme.colors.line};
+ 
+   span:last-of-type {
+     text-align: right;
+diff --git a/src/frontend/styles/Error.styled.ts b/src/frontend/styles/Error.styled.ts
+index e658a95..dcbfdd9 100644
+--- a/src/frontend/styles/Error.styled.ts
++++ b/src/frontend/styles/Error.styled.ts
+@@ -1,5 +1,6 @@
+ // Copyright The OpenTelemetry Authors
+ // SPDX-License-Identifier: Apache-2.0
++// Modified by Spanlift (2026): storefront palette.
+ 
+ import Link from 'next/link';
+ import styled from 'styled-components';
+@@ -10,31 +11,34 @@ export const Container = styled.div`
+   align-items: center;
+   justify-content: center;
+   text-align: center;
+-  gap: 16px;
++  gap: 14px;
+   padding: 120px 20px;
+ `;
+ 
+ export const Code = styled.h1`
+   font-size: ${({ theme }) => theme.sizes.dxLarge};
+-  font-weight: ${({ theme }) => theme.fonts.bold};
+-  color: ${({ theme }) => theme.colors.otelBlue};
++  font-weight: 400;
++  letter-spacing: -0.045em;
++  color: var(--ink);
+   margin: 0;
+ `;
+ 
+ export const Message = styled.p`
+-  font-size: ${({ theme }) => theme.sizes.mLarge};
+-  color: ${({ theme }) => theme.colors.textGray};
++  font-size: 18px;
++  color: ${({ theme }) => theme.colors.muted};
+   margin: 0;
+ `;
+ 
+ export const HomeLink = styled(Link)`
+-  margin-top: 8px;
+-  background-color: ${({ theme }) => theme.colors.otelBlue};
+-  color: ${({ theme }) => theme.colors.white};
+-  display: inline-block;
+-  padding: 8px 16px;
+-  font-weight: ${({ theme }) => theme.fonts.semiBold};
+-  font-size: ${({ theme }) => theme.sizes.mLarge};
+-  border-radius: 10px;
++  margin-top: 10px;
++  display: inline-flex;
++  align-items: center;
++  height: 50px;
++  padding: 0 24px;
++  border-radius: 7px;
++  background-color: var(--btn);
++  color: var(--btn-fg);
++  font-weight: 500;
++  font-size: 15px;
+   text-decoration: none;
+ `;
+diff --git a/src/frontend/styles/Home.styled.ts b/src/frontend/styles/Home.styled.ts
+index d1a0d14..1163e49 100644
+--- a/src/frontend/styles/Home.styled.ts
++++ b/src/frontend/styles/Home.styled.ts
+@@ -1,14 +1,18 @@
+ // Copyright The OpenTelemetry Authors
+ // SPDX-License-Identifier: Apache-2.0
++// Modified by Spanlift (2026): centred layout, section header, category filter chips.
+ 
+ import styled from 'styled-components';
++import { monoLabel } from './Label';
+ 
+ export const Container = styled.div`
+   width: 100%;
+-  padding: 0 20px;
++  max-width: ${({ theme }) => theme.layout.maxWidth};
++  margin: 0 auto;
++  padding: 0 16px;
+ 
+   ${({ theme }) => theme.breakpoints.desktop} {
+-    padding: 0 100px;
++    padding: 0 32px;
+   }
+ `;
+ 
+@@ -20,32 +24,92 @@ export const Row = styled.div`
+ 
+ export const Content = styled.div`
+   width: 100%;
++  margin-top: 32px;
++
+   ${({ theme }) => theme.breakpoints.desktop} {
+-    margin-top: 100px;
++    margin-top: 64px;
+   }
+ `;
+ 
+ export const HotProducts = styled.div`
+-  margin-bottom: 20px;
++  margin-bottom: 24px;
++  scroll-margin-top: 80px;
++
++  ${({ theme }) => theme.breakpoints.desktop} {
++    margin-bottom: 64px;
++  }
++`;
++
++export const SectionHead = styled.div`
++  display: flex;
++  align-items: baseline;
++  justify-content: space-between;
++  gap: 12px;
++  margin-bottom: 18px;
++`;
++
++export const HotProductsTitle = styled.h2`
++  margin: 0;
++  font-size: 30px;
++  scroll-margin-top: 90px;
+ 
+   ${({ theme }) => theme.breakpoints.desktop} {
+-    margin-bottom: 100px;
++    font-size: 40px;
+   }
+ `;
+ 
+-export const HotProductsTitle = styled.h1`
+-  font-size: ${({ theme }) => theme.sizes.mLarge};
+-  font-weight: ${({ theme }) => theme.fonts.bold};
++export const Count = styled.span`
++  ${monoLabel}
++`;
++
++export const Filters = styled.div`
++  display: flex;
++  gap: 8px;
++  overflow-x: auto;
++  margin: 0 -16px 20px;
++  padding: 2px 16px;
++  scrollbar-width: none;
++
++  &::-webkit-scrollbar {
++    display: none;
++  }
+ 
+   ${({ theme }) => theme.breakpoints.desktop} {
+-    font-size: ${({ theme }) => theme.sizes.dxLarge};
++    flex-wrap: wrap;
++    overflow: visible;
++    margin: 0 0 28px;
++    padding: 0;
+   }
+ `;
+ 
+-export const Home = styled.div`
+-  @media (max-width: 992px) {
+-    ${Content} {
+-      width: 100%;
+-    }
++export const Filter = styled.button`
++  flex: none;
++  height: 34px;
++  padding: 0 13px;
++  border-radius: 7px;
++  border: 1px solid var(--line);
++  background: transparent;
++  color: var(--muted);
++  font: 500 14px/1 var(--font);
++  text-transform: capitalize;
++  cursor: pointer;
++  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
++
++  &:hover {
++    color: var(--ink);
++    border-color: var(--line2);
++  }
++
++  &[aria-pressed='true'] {
++    background: var(--sunken);
++    border-color: var(--line2);
++    color: var(--ink);
+   }
+ `;
++
++export const Loading = styled.p`
++  margin: 40px 0;
++  color: ${({ theme }) => theme.colors.muted};
++`;
++
++export const Home = styled.div``;
+diff --git a/src/frontend/styles/Label.ts b/src/frontend/styles/Label.ts
+new file mode 100644
+index 0000000..b3edd19
+--- /dev/null
++++ b/src/frontend/styles/Label.ts
+@@ -0,0 +1,12 @@
++// Copyright The OpenTelemetry Authors
++// SPDX-License-Identifier: Apache-2.0
++// Added by Spanlift (2026): the Spanlift label (Geist Mono, uppercase, wide tracking).
++
++import { css } from 'styled-components';
++
++export const monoLabel = css`
++  font: 400 11.5px/1.3 var(--mono);
++  letter-spacing: 0.12em;
++  text-transform: uppercase;
++  color: var(--muted);
++`;
+diff --git a/src/frontend/styles/ProductDetail.styled.ts b/src/frontend/styles/ProductDetail.styled.ts
+index f8ce3ce..ca6c8f6 100644
+--- a/src/frontend/styles/ProductDetail.styled.ts
++++ b/src/frontend/styles/ProductDetail.styled.ts
+@@ -1,75 +1,118 @@
+ // Copyright The OpenTelemetry Authors
+ // SPDX-License-Identifier: Apache-2.0
++// Modified by Spanlift (2026): restyled product page.
+ 
+ import styled from 'styled-components';
++import { monoLabel } from './Label';
+ import Button from '../components/Button';
+ 
+ export const ProductDetail = styled.div`
++  width: 100%;
++  max-width: ${({ theme }) => theme.layout.maxWidth};
++  margin: 0 auto;
++  padding: 0 16px;
++
+   ${({ theme }) => theme.breakpoints.desktop} {
+-    padding: 100px;
++    padding: 0 32px;
++  }
++`;
++
++export const Back = styled.div`
++  padding: 18px 0 14px;
++  ${monoLabel}
++
++  a {
++    text-decoration: none;
++    color: var(--muted);
++  }
++
++  a:hover {
++    color: var(--ink);
++  }
++
++  ${({ theme }) => theme.breakpoints.desktop} {
++    padding: 32px 0 22px;
+   }
+ `;
+ 
+ export const Container = styled.div`
+   display: grid;
+-  grid-template-columns: 1fr;
+-  gap: 28px;
++  grid-template-columns: minmax(0, 1fr);
++  gap: 22px;
+ 
+   ${({ theme }) => theme.breakpoints.desktop} {
+-    grid-template-columns: 40% 60%;
++    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
++    gap: 48px;
++    align-items: start;
++  }
++`;
++
++export const ImageFrame = styled.div`
++  background: var(--photo);
++  border: 1px solid ${({ theme }) => theme.colors.line};
++  border-radius: 8px;
++  padding: 18px;
++  aspect-ratio: 4 / 3;
++
++  ${({ theme }) => theme.breakpoints.desktop} {
++    aspect-ratio: 1 / 1;
++    padding: 36px;
++    position: sticky;
++    top: 96px;
+   }
+ `;
+ 
+ export const Image = styled.div<{ $src: string }>`
+   width: 100%;
+-  height: 150px;
+-
++  height: 100%;
+   background: ${({ $src }) => ($src ? `url("${$src}")` : 'none')} no-repeat center;
+   background-size: contain;
+-
+-  ${({ theme }) => theme.breakpoints.desktop} {
+-    height: 500px;
+-    background-position: top;
+-  }
++  mix-blend-mode: multiply;
++  animation: rise 0.35s ease-out both;
+ `;
+ 
+ export const Details = styled.div<{ $fullWidth?: boolean }>`
+   display: flex;
+   flex-direction: column;
+-  gap: 16px;
+-  padding: 0 20px;
++  gap: 14px;
++  animation: rise 0.35s ease-out both;
+   ${({ $fullWidth }) => $fullWidth && 'grid-column: 1 / -1;'}
++
++  ${({ theme }) => theme.breakpoints.desktop} {
++    padding-top: 8px;
++    gap: 18px;
++  }
+ `;
+ 
+ export const DetailsPlaceholder = styled.div`
+   min-height: 300px;
+-
+-  ${({ theme }) => theme.breakpoints.desktop} {
+-    display: none;
+-  }
++  border-radius: ${({ theme }) => theme.radii.card};
++  background: linear-gradient(90deg, ${({ theme }) => theme.colors.canvas} 25%, var(--shimmer) 50%, ${({ theme }) => theme.colors.canvas} 75%) 0 0 / 200% 100%;
++  animation: shimmer 1.4s linear infinite;
+ `;
+ 
+-export const AddToCart = styled(Button)`
++export const Categories = styled.div`
+   display: flex;
+-  align-items: center;
+-  gap: 10px;
+-  justify-content: center;
+-  width: 100%;
+-  font-size: ${({ theme }) => theme.sizes.dSmall};
+-  font-weight: ${({ theme }) => theme.fonts.regular};
+-
+-  ${({ theme }) => theme.breakpoints.desktop} {
+-    font-size: ${({ theme }) => theme.sizes.dMedium};
+-    width: 220px;
++  flex-wrap: wrap;
++  gap: 6px;
++
++  span {
++    ${monoLabel}
++    font-size: 10.5px;
++    padding: 4px 7px;
++    border: 1px solid var(--line2);
++    border-radius: 4px;
+   }
+ `;
+ 
+-export const Name = styled.h5`
+-  font-size: ${({ theme }) => theme.sizes.dMedium};
++export const Name = styled.h1`
++  font-size: 32px;
++  line-height: 1.05;
++  letter-spacing: -0.045em;
+   margin: 0;
+ 
+   ${({ theme }) => theme.breakpoints.desktop} {
+-    font-size: ${({ theme }) => theme.sizes.dLarge};
++    font-size: 48px;
+   }
+ `;
+ 
+@@ -78,19 +121,64 @@ export const Text = styled.p`
+ `;
+ 
+ export const Description = styled(Text)`
+-  margin: 0;
+-  color: ${({ theme }) => theme.colors.textLightGray};
+-  font-weight: ${({ theme }) => theme.fonts.regular};
++  color: var(--muted);
++  font-size: 16px;
++  line-height: 1.6;
+ 
+   ${({ theme }) => theme.breakpoints.desktop} {
+-    font-size: ${({ theme }) => theme.sizes.dMedium};
++    font-size: 17px;
+   }
+ `;
+ 
+ export const ProductPrice = styled(Text)`
+-  font-weight: ${({ theme }) => theme.fonts.bold};
++  font: 400 20px/1 var(--mono);
++  color: var(--ink);
++
++  ${({ theme }) => theme.breakpoints.desktop} {
++    font-size: 24px;
++  }
++`;
++
++export const BuyRow = styled.div`
++  display: flex;
++  align-items: flex-end;
++  gap: 12px;
++  margin-top: 6px;
++  padding-top: 18px;
++  border-top: 1px solid ${({ theme }) => theme.colors.line};
++
++  /* Phones: keep quantity + Add to cart in reach while reading the details. */
++  @media (max-width: 767px) {
++    position: sticky;
++    bottom: 0;
++    z-index: 5;
++    margin: 6px -16px 0;
++    padding: 12px 16px;
++    padding-bottom: max(12px, env(safe-area-inset-bottom));
++    background: var(--bg);
++    box-shadow: 0 -12px 28px -20px rgba(8, 9, 10, 0.45);
++  }
++`;
++
++export const QuantityField = styled.div`
++  display: flex;
++  flex-direction: column;
++  gap: 6px;
++`;
++
++export const QuantityLabel = styled.label`
++  ${monoLabel}
++  font-size: 10.5px;
++`;
++
++export const AddToCart = styled(Button)`
++  flex: 1;
++
++  [data-theme='dark'] & img {
++    filter: invert(1);
++  }
+ 
+   ${({ theme }) => theme.breakpoints.desktop} {
+-    font-size: ${({ theme }) => theme.sizes.dLarge};
++    flex: 0 1 260px;
+   }
+ `;
+diff --git a/src/frontend/styles/Theme.ts b/src/frontend/styles/Theme.ts
+index f2478cc..5a716ba 100644
+--- a/src/frontend/styles/Theme.ts
++++ b/src/frontend/styles/Theme.ts
+@@ -1,23 +1,43 @@
+ // Copyright The OpenTelemetry Authors
+ // SPDX-License-Identifier: Apache-2.0
++// Modified by Spanlift (2026): the Spanlift design (design/tokens.css). Colours are CSS variables, so the
++// light/dark theme switches on <html data-theme> without re-rendering.
+ 
+ import { DefaultTheme } from 'styled-components';
+ 
+ const Theme: DefaultTheme = {
+   colors: {
+-    otelBlue: '#5262A8',
+-    otelYellow: '#EAAA3B',
+-    otelGray: '#403F4B',
+-    otelRed: '#FB7181',
+-    backgroundGray: 'rgba(64, 63, 75, 0.1)',
+-    lightBorderGray: 'rgba(82, 98, 168, 0.3)',
+-    borderGray: '#2E2437',
+-    textGray: '#29293E',
+-    textLightGray: '#78788C',
+-    white: '#FFFFFF',
++    // Spanlift tokens
++    ink: 'var(--ink)',
++    ink2: 'var(--text)',
++    muted: 'var(--muted)',
++    faint: 'var(--faint)',
++    canvas: 'var(--sunken)',
++    paper: 'var(--surface)',
++    line: 'var(--line)',
++    line2: 'var(--line2)',
++    accent: 'var(--ink)',
++    accentSoft: 'var(--sunken)',
++    accentInk: 'var(--muted)',
++    good: 'var(--good)',
++    goodSoft: 'var(--good-bg)',
++    bad: 'var(--bad)',
++    badSoft: 'var(--bad-bg)',
++    // Original keys, mapped onto the tokens so untouched components still fit
++    otelBlue: 'var(--ink)',
++    otelYellow: 'var(--warn)',
++    otelGray: 'var(--ink)',
++    otelRed: 'var(--bad)',
++    backgroundGray: 'var(--sunken)',
++    lightBorderGray: 'var(--line)',
++    borderGray: 'var(--line2)',
++    textGray: 'var(--ink)',
++    textLightGray: 'var(--muted)',
++    white: 'var(--surface)',
+   },
+   breakpoints: {
+     desktop: '@media (min-width: 768px)',
++    wide: '@media (min-width: 1100px)',
+   },
+   sizes: {
+     mxLarge: '22px',
+@@ -31,10 +51,22 @@ const Theme: DefaultTheme = {
+     nano: '8px',
+   },
+   fonts: {
+-    bold: '800',
+-    regular: '500',
+-    semiBold: '700',
+-    light: '400',
++    bold: '600',
++    regular: '400',
++    semiBold: '500',
++    light: '300',
++  },
++  radii: {
++    card: '10px',
++    control: '7px',
++    pill: '7px',
++  },
++  shadows: {
++    card: 'var(--shadow)',
++    pop: 'var(--shadow)',
++  },
++  layout: {
++    maxWidth: '1200px',
+   },
+ };
+ 
+diff --git a/src/frontend/styles/globals.css b/src/frontend/styles/globals.css
+index 55ce620..e803879 100755
+--- a/src/frontend/styles/globals.css
++++ b/src/frontend/styles/globals.css
+@@ -11,21 +11,101 @@
+ /* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. */
+ /* See the License for the specific language governing permissions and */
+ /* limitations under the License. */
++/* Modified by Spanlift (2026): Spanlift design tokens (design/tokens.css), light and dark themes, base styles. */
++
++/* ---------- Tokens: same design as the Spanlift console; data-theme on <html> picks the theme ---------- */
++:root {
++  --font: 'Geist', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
++  --mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
++  --ease: cubic-bezier(0.22, 0.8, 0.24, 1);
++}
++
++:root, [data-theme='light'] {
++  color-scheme: light;
++  --bg: #FDFCFC; --surface: #FFFFFF; --sunken: #F5F4F2; --ink: #08090A; --text: #2C2F34; --muted: #5C6370; --faint: #6B717C;
++  --line: #E8E6E3; --line2: #D9D6D2;
++  --good: #2E7D32; --good-bg: #EEF6ED; --good-line: #BFDCBD;
++  --warn: #9A5B00; --warn-bg: #FCF3E2;
++  --bad: #C0352A; --bad-bg: #FCF0ED; --bad-line: #F0C4BD;
++  --btn: #08090A; --btn-fg: #FFFFFF; --btn2: #FFFFFF; --btn2-fg: #08090A;
++  --grid: rgba(8, 9, 10, 0.05);
++  --frame: linear-gradient(135deg, #D3DCE5 0%, #ECEAE7 36%, #EEEBE8 62%, #F1D6C4 100%);
++  --panel: #FBFAF8;
++  --shadow: 0 1px 2px rgba(8, 9, 10, 0.04), 0 12px 32px -22px rgba(8, 9, 10, 0.25);
++  /* storefront additions */
++  --photo: #FFFFFF;
++  --ring: rgba(8, 9, 10, 0.14);
++  --shimmer: #ECEAE6;
++}
++
++[data-theme='dark'] {
++  color-scheme: dark;
++  --bg: #0A0A0B; --surface: #111113; --sunken: #18181B; --ink: #EDEDEE; --text: #C6C8CC; --muted: #9A9FA8; --faint: #8B909A;
++  --line: #222226; --line2: #303036;
++  --good: #8FC66C; --good-bg: rgba(143, 198, 108, 0.08); --good-line: rgba(143, 198, 108, 0.35);
++  --warn: #E3AA3E; --warn-bg: rgba(227, 170, 62, 0.09);
++  --bad: #F2725F; --bad-bg: rgba(242, 114, 95, 0.08); --bad-line: rgba(242, 114, 95, 0.4);
++  --btn: #EDEDEE; --btn-fg: #0A0A0B; --btn2: #151517; --btn2-fg: #EDEDEE;
++  --grid: rgba(255, 255, 255, 0.04);
++  --frame: linear-gradient(135deg, #68879A 0%, #1B1C20 38%, #1B1C20 62%, #C9A797 100%);
++  --panel: #0E0E10;
++  --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 16px 40px -24px rgba(0, 0, 0, 0.8);
++  /* storefront additions: product photos are shot on white, so they sit on a soft light tile */
++  --photo: #E9E9EB;
++  --ring: rgba(237, 237, 238, 0.18);
++  --shimmer: #1E1E22;
++}
+ 
+ html, body {
+   height: 100%;
+ }
+ 
++html {
++  scroll-behavior: smooth;
++  -webkit-text-size-adjust: 100%;
++  background: var(--bg);
++}
++
+ body {
+-  background: white;
++  background: var(--bg);
+   margin: 0px;
+-  font-family: 'Open Sans', sans-serif;
++  font-family: var(--font);
++  font-weight: 400;
++  color: var(--text);
++  line-height: 1.5;
++  -webkit-font-smoothing: antialiased;
++  overflow-x: hidden;
++  transition: background-color 0.3s ease, color 0.3s ease;
+ }
+ 
+ body * {
+   box-sizing: border-box;
+-  color: #29293E;
+-  font-weight: 600;
++}
++
++h1, h2, h3, h4, h5 {
++  color: var(--ink);
++  font-weight: 400;
++  letter-spacing: -0.04em;
++  line-height: 1.1;
++}
++
++a {
++  color: inherit;
++}
++
++button, input, select, textarea {
++  font: inherit;
++  color: inherit;
++}
++
++::selection {
++  background: var(--ink);
++  color: var(--bg);
++}
++
++:focus-visible {
++  outline: 2px solid var(--ink);
++  outline-offset: 2px;
+ }
+ 
+ #__next {
+@@ -40,5 +120,29 @@ main {
+ 
+ select {
+   -webkit-appearance: none;
++  appearance: none;
+   -webkit-border-radius: 0px;
+ }
++
++option {
++  background: var(--surface);
++  color: var(--ink);
++}
++
++@keyframes shimmer {
++  from { background-position: -200% 0; }
++  to { background-position: 200% 0; }
++}
++
++@keyframes rise {
++  from { opacity: 0; transform: translateY(8px); }
++  to { opacity: 1; transform: none; }
++}
++
++@media (prefers-reduced-motion: reduce) {
++  *, *::before, *::after {
++    animation: none !important;
++    transition: none !important;
++    scroll-behavior: auto !important;
++  }
++}
+diff --git a/src/frontend/styles/style.d.ts b/src/frontend/styles/style.d.ts
+index 0ec905d..4899d4c 100644
+--- a/src/frontend/styles/style.d.ts
++++ b/src/frontend/styles/style.d.ts
+@@ -1,11 +1,27 @@
+ // Copyright The OpenTelemetry Authors
+ // SPDX-License-Identifier: Apache-2.0
++// Modified by Spanlift (2026): palette, radii, shadows and layout tokens for the restyled storefront.
+ 
+ import 'styled-components';
+ 
+ declare module 'styled-components' {
+   export interface DefaultTheme {
+     colors: {
++      ink: string;
++      ink2: string;
++      muted: string;
++      faint: string;
++      canvas: string;
++      paper: string;
++      line: string;
++      line2: string;
++      accent: string;
++      accentSoft: string;
++      accentInk: string;
++      good: string;
++      goodSoft: string;
++      bad: string;
++      badSoft: string;
+       otelBlue: string;
+       otelYellow: string;
+       otelGray: string;
+@@ -13,7 +29,7 @@ declare module 'styled-components' {
+       backgroundGray: string;
+       lightBorderGray: string;
+       borderGray: string;
+-      textGray: string; 
++      textGray: string;
+       textLightGray: string;
+       white: string;
+     };
+@@ -30,6 +46,7 @@ declare module 'styled-components' {
+     };
+     breakpoints: {
+       desktop: string;
++      wide: string;
+     };
+     fonts: {
+       bold: string;
+@@ -37,5 +54,17 @@ declare module 'styled-components' {
+       semiBold: string;
+       light: string;
+     };
++    radii: {
++      card: string;
++      control: string;
++      pill: string;
++    };
++    shadows: {
++      card: string;
++      pop: string;
++    };
++    layout: {
++      maxWidth: string;
++    };
+   }
+ }

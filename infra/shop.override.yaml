@@ -20,7 +20,17 @@ services:
     extra_hosts:
       - "host.docker.internal:host-gateway"
 
-  otel-collector:
+  # The storefront, restyled by Spanlift (UI only: same API routes, session and checkout calls).
+  # Source: otel-demo/src/frontend at the pinned demo commit, with the changes in shop/storefront.patch.
+  frontend:
+    image: spanlift/frontend:dev
+    build:
+      context: ./
+      dockerfile: ./src/frontend/Dockerfile
+      cache_from: []
+    environment:
+      - ASSISTANT_URL=${SPANLIFT_ASSISTANT_URL:-}
+
     volumes:
       - ../infra/otelcol-spanlift.yml:/etc/otelcol-config-extras.yml
     depends_on:

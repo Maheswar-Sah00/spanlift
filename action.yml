@@ -1,0 +1,69 @@
+name: Spanlift gate
+description: Hold a Flagsmith rollout until the experiment's traces show the variant is safe to ship. Zero tracking code.
+author: Maheswar-Sah00
+branding:
+  icon: shield
+  color: green
+
+inputs:
+  flagsmith-api:
+    description: Flagsmith Admin API base URL
+    default: https://api.flagsmith.com/api/v1
+  admin-token:
+    description: Flagsmith Admin API token (store it as a secret)
+    required: true
+  environment-key:
+    description: Flagsmith environment key (store it as a secret)
+    required: true
+  flag:
+    description: Experiment flag to gate
+    default: checkout_v2
+  variant:
+    description: Variant that wants to ship
+    default: v2
+  wait:
+    description: Keep checking while the gate says "wait" (true/false)
+    default: 'true'
+  timeout:
+    description: How long to wait for a decision, e.g. 30m or 2h
+    default: 30m
+  interval:
+    description: Time between checks while waiting
+    default: 30s
+
+outputs:
+  exit-code:
+    description: 0 cleared, 1 refused, 2 still waiting, 70 error
+    value: ${{ steps.gate.outputs.exit-code }}
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 20
+    - name: Install Spanlift
+      shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+      run: npm i -g --no-audit --no-fund "$ACTION_PATH"
+    - name: Ask the gate
+      id: gate
+      shell: bash
+      env:
+        FLAGSMITH_API: ${{ inputs.flagsmith-api }}
+        FLAGSMITH_ADMIN_TOKEN: ${{ inputs.admin-token }}
+        FLAGSMITH_ENV_KEY: ${{ inputs.environment-key }}
+        IN_FLAG: ${{ inputs.flag }}
+        IN_VARIANT: ${{ inputs.variant }}
+        IN_TIMEOUT: ${{ inputs.timeout }}
+        IN_INTERVAL: ${{ inputs.interval }}
+        IN_WAIT: ${{ inputs.wait }}
+      run: |
+        args=(--flag "$IN_FLAG" --variant "$IN_VARIANT" --timeout "$IN_TIMEOUT" --interval "$IN_INTERVAL" --summary "$GITHUB_STEP_SUMMARY")
+        [ "$IN_WAIT" = "true" ] && args+=(--wait)
+        set +e
+        spanlift gate "${args[@]}"
+        code=$?
+        echo "exit-code=$code" >> "$GITHUB_OUTPUT"
+        exit $code

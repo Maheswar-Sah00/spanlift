@@ -1,0 +1,25 @@
+# .github/workflows/release.yml
+# Deploy only when Spanlift's gate clears the variant. A refusal fails the job
+# and writes the reason (latency, errors, sample size) to the run summary.
+name: release
+on:
+  workflow_dispatch:
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: Maheswar-Sah00/spanlift@main
+        with:
+          flagsmith-api: ${{ vars.FLAGSMITH_API }}
+          admin-token: ${{ secrets.FLAGSMITH_ADMIN_TOKEN }}
+          environment-key: ${{ secrets.FLAGSMITH_ENV_KEY }}
+          flag: checkout_v2
+          variant: v2
+          timeout: 45m
+
+  deploy:
+    needs: gate
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Gate cleared. Deploying v2."

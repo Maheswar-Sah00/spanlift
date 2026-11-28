@@ -1,0 +1,41 @@
+{
+  "name": "spanlift",
+  "version": "0.1.0",
+  "description": "Turns the OpenTelemetry traces you already have into Flagsmith Experimentation events, and gates rollouts on the result. Zero tracking code.",
+  "type": "module",
+  "bin": {
+    "spanlift": "bridge/bin/spanlift.js"
+  },
+  "files": [
+    "bridge/bin/",
+    "bridge/src/",
+    "bridge/console/",
+    "bridge/spanlift.yaml",
+    "bridge/package.json"
+  ],
+  "scripts": {
+    "test": "npm --prefix bridge test"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "yaml": "^2.6.0"
+  },
+  "keywords": [
+    "flagsmith",
+    "opentelemetry",
+    "experimentation",
+    "feature-flags",
+    "a-b-testing",
+    "openfeature",
+    "ci"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Maheswar-Sah00/spanlift.git"
+  },
+  "homepage": "https://github.com/Maheswar-Sah00/spanlift#readme",
+  "bugs": "https://github.com/Maheswar-Sah00/spanlift/issues",
+  "license": "BSD-3-Clause"
+}

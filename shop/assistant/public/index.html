@@ -2,82 +2,420 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#FDFCFC">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0A0A0B">
+<meta name="shop-url" content="%SHOP_URL%">
 <title>Ask the Astronomy Shop</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%2314110F%27/%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%276%27 fill=%27%23FFB547%27/%3E%3C/svg%3E">
+<!-- Same theme rule and storage key as the Spanlift console and the shop: ?theme= first, then the saved choice, then the system setting. -->
+<script>(function(){var d=document.documentElement,q=new URLSearchParams(location.search).get('theme'),t;try{t=q||localStorage.getItem('spanlift-theme');if(q==='dark'||q==='light')localStorage.setItem('spanlift-theme',q)}catch(e){}d.dataset.theme=t==='dark'||t==='light'?t:(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')})();</script>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%2308090A%27/%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%275%27 fill=%27none%27 stroke=%27white%27 stroke-width=%271.8%27/%3E%3Cellipse cx=%2716%27 cy=%2716%27 rx=%2711%27 ry=%273.8%27 fill=%27none%27 stroke=%27white%27 stroke-width=%271.8%27 transform=%27rotate(-22 16 16)%27/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400..600&display=swap" rel="stylesheet">
 <style>
-  :root{--bg:#14110F;--panel:#1E1915;--line:#332A24;--text:#F3EDE4;--muted:#ADA197;--faint:#7D7168;--accent:#FFB547;--good:#A8D672;--bad:#FF6B4A}
+  /* ---------- Spanlift tokens (design/tokens.css): one design, two themes ---------- */
+  :root{--font:"Geist",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"Geist Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;--ease:cubic-bezier(.22,.8,.24,1)}
+  :root,[data-theme="light"]{
+    color-scheme:light;
+    --bg:#FDFCFC;--surface:#FFFFFF;--sunken:#F5F4F2;--ink:#08090A;--text:#2C2F34;--muted:#5C6370;--faint:#6B717C;--line:#E8E6E3;--line2:#D9D6D2;
+    --good:#2E7D32;--good-bg:#EEF6ED;--good-line:#BFDCBD;--warn:#9A5B00;--warn-bg:#FCF3E2;--bad:#C0352A;--bad-bg:#FCF0ED;--bad-line:#F0C4BD;
+    --btn:#08090A;--btn-fg:#FFFFFF;--btn2:#FFFFFF;--btn2-fg:#08090A;
+    --frame:linear-gradient(135deg,#D3DCE5 0%,#ECEAE7 36%,#EEEBE8 62%,#F1D6C4 100%);--panel:#FBFAF8;
+    --shadow:0 1px 2px rgba(8,9,10,.04),0 12px 32px -22px rgba(8,9,10,.25);
+    --photo:#FFFFFF;--ring:rgba(8,9,10,.14);
+  }
+  [data-theme="dark"]{
+    color-scheme:dark;
+    --bg:#0A0A0B;--surface:#111113;--sunken:#18181B;--ink:#EDEDEE;--text:#C6C8CC;--muted:#9A9FA8;--faint:#8B909A;--line:#222226;--line2:#303036;
+    --good:#8FC66C;--good-bg:rgba(143,198,108,.08);--good-line:rgba(143,198,108,.35);--warn:#E3AA3E;--warn-bg:rgba(227,170,62,.09);--bad:#F2725F;--bad-bg:rgba(242,114,95,.08);--bad-line:rgba(242,114,95,.4);
+    --btn:#EDEDEE;--btn-fg:#0A0A0B;--btn2:#151517;--btn2-fg:#EDEDEE;
+    --frame:linear-gradient(135deg,#68879A 0%,#1B1C20 38%,#1B1C20 62%,#C9A797 100%);--panel:#0E0E10;
+    --shadow:0 1px 2px rgba(0,0,0,.4),0 16px 40px -24px rgba(0,0,0,.8);
+    --photo:#E9E9EB;--ring:rgba(237,237,238,.18);
+  }
   *{box-sizing:border-box}
-  body{margin:0;background:radial-gradient(900px 500px at 70% -10%,rgba(255,181,71,.09),transparent 60%),var(--bg);color:var(--text);font:15px/1.5 Inter,system-ui,sans-serif;min-height:100vh}
-  .wrap{max-width:720px;margin:0 auto;padding:22px 18px 40px}
-  h1{font:800 28px/1.1 system-ui,sans-serif;letter-spacing:-.02em;margin:6px 0 4px}
-  .sub{color:var(--muted);margin:0 0 18px}
-  .k{font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);font-weight:700;margin:16px 0 8px}
-  .chips{display:flex;flex-wrap:wrap;gap:8px}
-  .chip{border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:999px;padding:8px 12px;font:500 13.5px Inter,system-ui,sans-serif;cursor:pointer}
-  .chip.on{border-color:var(--accent);background:#2a2016}
-  .chip small{color:var(--muted);margin-left:6px}
-  .ask{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
-  .q{border:1px solid var(--line);background:#1a1512;color:var(--text);border-radius:12px;padding:11px 14px;cursor:pointer;font:500 14px Inter,system-ui,sans-serif;text-align:left}
-  .q:hover,.chip:hover{border-color:#5d4f44}
-  form{display:flex;gap:8px;margin-top:10px}
-  input{flex:1;font:14px Inter,system-ui,sans-serif;padding:12px 13px;border-radius:12px;border:1px solid var(--line);background:#100d0b;color:var(--text)}
-  button.go{border:0;border-radius:12px;padding:0 18px;background:var(--accent);color:#1a1410;font:700 14px Inter,system-ui,sans-serif;cursor:pointer}
-  .log{display:flex;flex-direction:column;gap:12px;margin-top:22px}
-  .msg{padding:12px 14px;border-radius:14px;max-width:88%}
-  .me{align-self:flex-end;background:#2a2016;border:1px solid #4a3a26}
-  .bot{align-self:flex-start;background:var(--panel);border:1px solid var(--line)}
-  .meta{font-size:12px;color:var(--faint);margin-top:6px;display:flex;gap:10px;flex-wrap:wrap}
-  .ok{color:var(--good)} .no{color:var(--bad)}
-  .typing{color:var(--muted)}
-  .foot{color:var(--faint);font-size:12.5px;margin-top:26px;border-top:1px solid var(--line);padding-top:12px}
+  html,body{height:100%}
+  body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 var(--font);display:flex;flex-direction:column;height:100dvh;overflow:hidden;-webkit-font-smoothing:antialiased;transition:background-color .3s,color .3s}
+  button,input{font:inherit;color:inherit}
+  button{cursor:pointer}
+  a{color:inherit}
+  :focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+  ::selection{background:var(--ink);color:var(--bg)}
+  .lbl{font:400 11.5px/1.3 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+
+  /* ---------- Header ---------- */
+  .top{position:relative;flex:none;display:flex;align-items:center;gap:8px;padding:0 14px;height:60px;padding-top:env(safe-area-inset-top);background:var(--bg);border-bottom:1px solid var(--line);z-index:5}
+  .brand{display:flex;align-items:center;gap:9px;text-decoration:none;min-width:0;color:var(--ink)}
+  .brand b{font-weight:500;font-size:17px;letter-spacing:-.03em;white-space:nowrap}
+  .brand .lbl{margin-left:2px;padding:3px 6px;border:1px solid var(--line2);border-radius:4px;font-size:10px}
+  .sp{flex:1}
+  .ctl{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 11px;border:1px solid var(--line2);border-radius:7px;background:var(--btn2);color:var(--btn2-fg);text-decoration:none;white-space:nowrap;transition:border-color .2s}
+  .ctl:hover{border-color:var(--muted)}
+  .flag{font:400 11.5px/1 var(--mono);letter-spacing:.06em;color:var(--muted)}
+  .fsw{position:relative;width:28px;height:16px;border-radius:8px;background:var(--line2);transition:background .3s}
+  .fsw i{position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.3);transition:transform .4s var(--ease)}
+  .flag[aria-checked="true"] .fsw{background:var(--good)}
+  .flag[aria-checked="true"] .fsw i{transform:translateX(12px)}
+  .flag .fv{color:var(--ink);min-width:34px;text-align:left}
+  .live .dot{width:6px;height:6px;border-radius:50%;background:var(--good);box-shadow:0 0 0 3px var(--good-bg)}
+  .live{font:400 11.5px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--ink)}
+  .back{font:500 14px/1 var(--font)}
+  .note{position:absolute;right:12px;top:calc(100% + 8px);width:min(340px,calc(100vw - 24px));background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow);padding:14px 16px;font-size:13.5px;color:var(--text);animation:rise .2s var(--ease)}
+  .note .lbl{display:block;margin-bottom:8px}
+  .note b{color:var(--ink);font-weight:500}
+  .note p{margin:0 0 8px}.note p:last-child{margin:0}
+
+  /* ---------- Layout ---------- */
+  .app{flex:1;min-height:0;display:flex;flex-direction:column}
+  .side{flex:none}
+  .detail,.k{display:none}
+
+  /* Product rail (phones: one swipeable row) */
+  .rail{position:relative;display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x proximity;padding:10px 14px;scrollbar-width:none;border-bottom:1px solid var(--line)}
+  .rail::-webkit-scrollbar{display:none}
+  .pc{flex:none;width:112px;scroll-snap-align:start;display:flex;flex-direction:column;gap:2px;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:6px 7px 8px;transition:border-color .2s,box-shadow .2s,transform .15s var(--ease)}
+  .pc:hover{border-color:var(--line2)}
+  .pc:active{transform:scale(.98)}
+  .pc[aria-pressed="true"]{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
+  .pimg{display:block;height:60px;border-radius:6px;background:var(--photo);overflow:hidden;margin-bottom:5px}
+  .pimg img{width:100%;height:100%;object-fit:contain;display:block;mix-blend-mode:multiply} /* white photo melts into the tile in both themes */
+  .pn{font-size:12.5px;font-weight:500;letter-spacing:-.01em;color:var(--ink);line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pp{font:400 12px/1.3 var(--mono);color:var(--muted)}
+
+  /* ---------- Chat ---------- */
+  .chat{flex:1;min-height:0;display:flex;flex-direction:column;background:var(--bg)}
+  .thread{flex:1;min-height:0;overflow-y:auto;padding:16px 14px 8px;display:flex;flex-direction:column;gap:12px;scroll-behavior:smooth;overscroll-behavior:contain}
+  .thread>:first-child{margin-top:auto} /* messages sit by the composer, like a messenger */
+  .msg{display:flex;gap:8px;align-items:flex-end;max-width:100%;animation:rise .25s var(--ease) both}
+  .msg.me{justify-content:flex-end}
+  .av{flex:none;width:28px;height:28px;border-radius:7px;border:1px solid var(--line);background:var(--surface);color:var(--ink);display:grid;place-items:center}
+  .bubble{max-width:min(82%,520px);padding:10px 14px;border-radius:10px;font-size:15px;line-height:1.5;overflow-wrap:anywhere}
+  .bot .bubble{background:var(--surface);border:1px solid var(--line);color:var(--ink)}
+  .me .bubble{background:var(--btn);color:var(--btn-fg)}
+  .meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:8px}
+  .pill{display:inline-flex;align-items:center;gap:6px;border-radius:5px;padding:3px 8px;font:400 11px/1.4 var(--mono);letter-spacing:.06em;text-transform:uppercase;border:1px solid}
+  .pill svg{flex:none}
+  .pill.good{background:var(--good-bg);color:var(--good);border-color:var(--good-line)}
+  .pill.bad{background:var(--bad-bg);color:var(--bad);border-color:var(--bad-line)}
+  .time{font:400 11.5px/1.4 var(--mono);color:var(--faint);font-variant-numeric:tabular-nums}
+  .wait{color:var(--muted);font-size:14px;font-variant-numeric:tabular-nums}
+  .wait b{font:400 13px var(--mono);color:var(--ink)}
+  .typing{display:inline-flex;gap:4px;margin-right:8px;vertical-align:middle}
+  .typing i{width:5px;height:5px;border-radius:50%;background:var(--faint);animation:dot 1.1s ease-in-out infinite}
+  .typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+  .slow{margin-top:6px;font-size:13px;color:var(--muted);max-width:34ch;animation:fade .3s ease-out}
+  .err{color:var(--bad);font-weight:500}
+  .retry{display:inline-block;margin-top:8px;border:1px solid var(--line2);background:var(--btn2);color:var(--btn2-fg);border-radius:7px;padding:7px 12px;font-size:13.5px;font-weight:500}
+  .retry:hover{border-color:var(--muted)}
+
+  /* Product card inside the thread */
+  .pmsg{align-self:center;width:min(100%,400px);animation:rise .25s var(--ease) both}
+  .plabel{text-align:center;margin-bottom:8px}
+  .pcard{display:grid;grid-template-columns:60px 1fr;gap:2px 12px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px}
+  .pcard img{width:60px;height:60px;object-fit:contain;border-radius:6px;background:#fff;grid-row:span 2}
+  .pcn{font-weight:500;font-size:15px;letter-spacing:-.015em;color:var(--ink);line-height:1.3}
+  .pcrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .pcp{font:400 14px/1.3 var(--mono);color:var(--text)}
+  .plink{margin-left:auto;font-size:13.5px;font-weight:500;color:var(--ink);text-decoration:none;white-space:nowrap}
+  .plink:hover{text-decoration:underline;text-underline-offset:3px}
+
+  /* Composer */
+  .composer{flex:none;background:var(--bg);border-top:1px solid var(--line);padding:10px 12px;padding-bottom:max(10px,env(safe-area-inset-bottom))}
+  .sugg{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:0 0 10px}
+  .sugg::-webkit-scrollbar{display:none}
+  .chip{flex:none;white-space:nowrap;border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:7px;padding:8px 12px;font-size:13.5px;font-weight:500;transition:color .2s,border-color .2s,background-color .2s}
+  .chip:hover:not(:disabled){color:var(--ink);border-color:var(--line2);background:var(--sunken)}
+  .chip:disabled{opacity:.45;cursor:default}
+  form{display:flex;align-items:center;gap:6px;background:var(--surface);border:1px solid var(--line2);border-radius:7px;padding:4px 4px 4px 14px;transition:border-color .2s,box-shadow .2s}
+  form:focus-within{border-color:var(--ink);box-shadow:0 0 0 3px var(--ring)}
+  input{flex:1;min-width:0;border:0;background:transparent;font-size:16px;padding:8px 0;color:var(--ink)}
+  input:focus{outline:none}
+  input::placeholder{color:var(--faint)}
+  .send{flex:none;width:38px;height:38px;border:0;border-radius:6px;background:var(--btn);color:var(--btn-fg);display:grid;place-items:center;transition:opacity .2s,transform .15s var(--ease)}
+  .send:hover:not(:disabled){opacity:.88}
+  .send:disabled{opacity:.35;cursor:default}
+  .fine{display:none;margin:10px 2px 0;font:400 10.5px/1.5 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--faint)}
+
+  /* ---------- Wide screens: product panel left, chat right ---------- */
+  @media (min-width:960px){
+    .top{padding:0 32px;height:64px;gap:10px}
+    .app{flex-direction:row;gap:28px;width:100%;max-width:1200px;margin:0 auto;padding:28px 32px}
+    .side{width:400px;overflow-y:auto;scrollbar-width:thin;padding-right:4px}
+    .detail{display:block}
+    .dframe{padding:12px;border-radius:16px;background:var(--frame)}
+    .dimg{background:var(--photo);height:200px;display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:9px}
+    .dimg img{height:100%;width:auto;max-width:100%;object-fit:contain;mix-blend-mode:multiply;animation:fade .3s ease-out}
+    .dbody{padding:18px 2px 0}
+    .cats{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+    .cats span{font:400 10.5px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);border:1px solid var(--line2);border-radius:4px;padding:4px 7px}
+    .detail h1{font-size:30px;line-height:1.05;font-weight:400;letter-spacing:-.045em;color:var(--ink);margin:0}
+    .ddesc{margin:10px 0 16px;color:var(--muted);font-size:14px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+    .dfoot{display:flex;align-items:center;justify-content:space-between;gap:12px}
+    .dprice{font:400 20px/1 var(--mono);color:var(--ink)}
+    .btn{display:inline-flex;align-items:center;gap:8px;background:var(--btn);color:var(--btn-fg);text-decoration:none;font:500 14.5px/1 var(--font);border-radius:7px;padding:12px 16px;transition:opacity .2s}
+    .btn:hover{opacity:.88}
+    .k{display:block;margin:28px 2px 10px}
+    .rail{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0;overflow:visible;border:0}
+    .pc{width:auto;display:grid;grid-template-columns:42px 1fr;grid-template-rows:auto auto;column-gap:10px;align-items:center;padding:5px 10px 5px 5px;border-radius:8px}
+    .pimg{grid-row:span 2;width:42px;height:42px;margin:0;border-radius:5px}
+    .chat{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden;box-shadow:var(--shadow)}
+    .thread{padding:22px 22px 10px;background:var(--panel)}
+    .composer{padding:12px 16px 14px;background:var(--surface)}
+    .fine{display:block}
+    .pmsg .plink{display:none}
+  }
+  /* Phones: icon-only controls so the header stays one line. */
+  @media (max-width:639px){
+    .flag .fk,.flag .fv,.live .lt,.back span{display:none}
+    .ctl{padding:0 10px}
+    .brand .lbl{display:none}
+  }
+  @media (max-width:340px){.brand b{display:none}}
+  @media (hover:none){.chip:hover:not(:disabled){color:var(--muted);border-color:var(--line);background:transparent}}
+
+  @keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  @keyframes fade{from{opacity:0}to{opacity:1}}
+  @keyframes dot{0%,80%,100%{transform:translateY(0);opacity:.5}40%{transform:translateY(-3px);opacity:1}}
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <div class="k" style="margin-top:0">Astronomy Shop</div>
-  <h1>Ask about a product</h1>
-  <p class="sub">A small AI model answers from the product page. It runs on the shop’s own server.</p>
-
-  <div class="k">1 · Pick a product</div>
-  <div class="chips" id="products"></div>
-
-  <div class="k">2 · Ask</div>
-  <div class="ask">
-    <button class="q" data-kind="price" type="button">How much does it cost?</button>
-    <button class="q" data-kind="under100" type="button">Is it under $100?</button>
+<header class="top">
+  <a class="brand" id="home" href="#">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="5.2" stroke="currentColor" stroke-width="1.6"/><ellipse cx="12" cy="12" rx="10.4" ry="3.6" stroke="currentColor" stroke-width="1.6" transform="rotate(-22 12 12)"/></svg>
+    <b>Astronomy Shop</b><span class="lbl">Assistant</span>
+  </a>
+  <span class="sp"></span>
+  <button class="ctl live" id="liveBtn" type="button" aria-expanded="false" aria-controls="liveNote"><i class="dot"></i><span class="lt">Live test</span></button>
+  <button class="ctl flag" id="themeToggle" type="button" role="switch" aria-checked="false" aria-label="Dark theme" title="Light or dark"><span class="fk">theme</span><span class="fsw"><i></i></span><span class="fv" id="themeVal">light</span></button>
+  <a class="ctl back" id="back" href="#" aria-label="Back to shop"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l1.5-5h15L21 9M3 9v11h18V9M3 9h18M9 20v-6h6v6"/></svg><span>Back to shop</span></a>
+  <div class="note" id="liveNote" role="dialog" aria-label="About this live test" hidden>
+    <span class="lbl">Live experiment · assistant_model</span>
+    <p><b>Half of shoppers get a smaller AI model,</b> picked by a Flagsmith flag. You won’t see which one answered you.</p>
+    <p>The shop checks every price answer against its catalog, and Flagsmith compares the two models on speed and accuracy.</p>
   </div>
-  <form id="free"><input id="text" placeholder="Or type your own question…" aria-label="Your question"><button class="go">Ask</button></form>
+</header>
 
-  <div class="log" id="log" aria-live="polite"></div>
-  <p class="foot">You’re part of a live experiment: half of shoppers get a smaller model. You won’t see which one answered you. The shop checks price answers against its catalog, and Flagsmith compares the two models.</p>
-</div>
+<main class="app">
+  <aside class="side" aria-label="Products">
+    <section class="detail" id="detail" aria-live="polite"></section>
+    <h2 class="k lbl">Pick a product</h2>
+    <div class="rail" id="rail"></div>
+  </aside>
+
+  <section class="chat" aria-label="Chat with the shop assistant">
+    <div class="thread" id="thread" role="log" aria-live="polite"></div>
+    <div class="composer">
+      <div class="sugg" id="sugg" aria-label="Suggested questions"></div>
+      <form id="form" autocomplete="off">
+        <input id="text" maxlength="300" placeholder="Ask about this product…" aria-label="Your question" enterkeyhint="send">
+        <button class="send" id="send" type="submit" aria-label="Ask">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+        </button>
+      </form>
+      <p class="fine">Small AI model · runs on the shop’s own server · prices checked against the catalog</p>
+    </div>
+  </section>
+</main>
+
 <script>
 const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const money = (n) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(n);
+
+// One stable id per shopper: Flagsmith assigns the model by it, so it must not change between visits.
 const session = localStorage.getItem('shop-session') || ('shopper-' + crypto.randomUUID().slice(0, 8));
 localStorage.setItem('shop-session', session);
-let products = [], current = null;
-const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-fetch('/api/products').then((r) => r.json()).then((p) => {
-  products = p; current = p[0]?.id;
-  $('products').innerHTML = p.map((x) => `<button class="chip${x.id === current ? ' on' : ''}" data-id="${x.id}" type="button">${esc(x.name)}<small>$${x.price.toFixed(2)}</small></button>`).join('');
-  $('products').querySelectorAll('.chip').forEach((b) => (b.onclick = () => { current = b.dataset.id; $('products').querySelectorAll('.chip').forEach((c) => c.classList.toggle('on', c === b)); }));
-});
-function add(cls, html) { const d = document.createElement('div'); d.className = 'msg ' + cls; d.innerHTML = html; $('log').prepend(d); return d; }
-async function ask(payload, label) {
-  const name = products.find((p) => p.id === current)?.name || '';
-  add('me', esc(payload.kind ? label.replace(/\bit\b/, 'the ' + name) : label));
-  const bot = add('bot', '<span class="typing">Thinking…</span>');
-  try {
-    const r = await fetch('/api/ask', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ session, productId: current, ...payload }) });
-    const b = await r.json();
-    if (!r.ok) throw new Error(b.error || r.statusText);
-    const check = b.correct === true ? '<span class="ok">✓ matches the catalog</span>' : b.correct === false ? '<span class="no">✕ doesn’t match the catalog</span>' : '';
-    bot.innerHTML = `${esc(b.answer)}<div class="meta"><span>answered in ${(b.ms / 1000).toFixed(1)} s</span>${check}</div>`;
-  } catch (e) { bot.innerHTML = `<span class="no">Sorry, the assistant couldn’t answer: ${esc(e.message)}</span>`; }
+
+// ---- Theme: same switch as the console and the shop. Links into the shop carry ?theme= (different port, different storage).
+const theme = () => (document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
+const withTheme = (url) => `${url}${url.includes('?') ? '&' : '?'}theme=${theme()}`;
+function paintTheme() {
+  const dark = theme() === 'dark';
+  $('themeToggle').setAttribute('aria-checked', String(dark));
+  $('themeVal').textContent = dark ? 'dark' : 'light';
+  refreshShopLinks();
 }
-document.querySelectorAll('.q').forEach((b) => (b.onclick = () => ask({ kind: b.dataset.kind }, b.textContent)));
-$('free').onsubmit = (e) => { e.preventDefault(); const q = $('text').value.trim(); if (!q) return; $('text').value = ''; ask({ question: q }, q); };
+$('themeToggle').onclick = () => {
+  document.documentElement.dataset.theme = theme() === 'dark' ? 'light' : 'dark';
+  try { localStorage.setItem('spanlift-theme', theme()); } catch {}
+  paintTheme();
+};
+
+// The shop itself (the OpenTelemetry Demo storefront). Set SHOP_URL on the server, or it's this host on :8080.
+const shopMeta = document.querySelector('meta[name="shop-url"]').content;
+const SHOP = (shopMeta && !shopMeta.startsWith('%') ? shopMeta : `${location.protocol}//${location.hostname}:8080`).replace(/\/$/, '');
+const shopLink = (p) => withTheme(`${SHOP}/product/${encodeURIComponent(p.id)}`);
+function refreshShopLinks() {
+  $('home').href = $('back').href = withTheme(SHOP + '/');
+  document.querySelectorAll('[data-shop-product]').forEach((a) => (a.href = shopLink({ id: a.dataset.shopProduct })));
+}
+
+const imgSrc = (p) => `/img/${encodeURIComponent(p.picture || '')}`;
+const ICON = {
+  ok: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  no: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>',
+  out: '<svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2 6h8M6.5 2.5 10 6 6.5 9.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  av: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3.5l1.7 4.6 4.8 1.9-4.8 1.9L12 16.5l-1.7-4.6L5.5 10l4.8-1.9z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M18.5 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z" fill="currentColor"/></svg>',
+};
+
+// "the Roof Binoculars", but "The Comet Book" (not "the The Comet Book").
+const the = (p) => (/^the\s/i.test(p.name) ? p.name : `the ${p.name}`);
+// Suggested questions. The first two send only their kind: the server words them and grades the answer against its catalog.
+const SUGGEST = [
+  { kind: 'price', label: 'How much is it?', text: (p) => `How much does ${the(p)} cost?` },
+  { kind: 'under100', label: 'Is it under $100?', text: (p) => `Does ${the(p)} cost less than $100?` },
+  { label: 'What’s it good for?', text: (p) => `What is ${the(p)} good for?` },
+];
+
+let products = [], current = null, busy = false;
+const byId = (id) => products.find((p) => p.id === id);
+const thread = $('thread');
+
+function scrollDown() { requestAnimationFrame(() => thread.scrollTo({ top: thread.scrollHeight })); }
+
+function addMsg(who, html) {
+  const row = document.createElement('div');
+  row.className = 'msg ' + who;
+  row.innerHTML = (who === 'bot' ? `<span class="av">${ICON.av}</span>` : '') + `<div class="bubble">${html}</div>`;
+  thread.append(row);
+  scrollDown();
+  return row;
+}
+
+function productCard(p) {
+  const d = document.createElement('div');
+  d.className = 'pmsg';
+  d.innerHTML = `<div class="plabel lbl">Asking about</div>
+    <div class="pcard"><img src="${imgSrc(p)}" alt="" width="60" height="60">
+      <div class="pcn">${esc(p.name)}</div>
+      <div class="pcrow"><span class="pcp">${money(p.price)}</span><a class="plink" data-shop-product="${esc(p.id)}" href="${esc(shopLink(p))}" target="_blank" rel="noopener">View in shop ${ICON.out}</a></div>
+    </div>`;
+  return d;
+}
+
+function renderDetail(p) {
+  $('detail').innerHTML = `<div class="dframe"><div class="dimg"><img src="${imgSrc(p)}" alt="${esc(p.name)}"></div></div>
+    <div class="dbody">
+      <div class="cats">${(p.categories || []).map((c) => `<span>${esc(c)}</span>`).join('')}</div>
+      <h1>${esc(p.name)}</h1>
+      <p class="ddesc">${esc(p.description)}</p>
+      <div class="dfoot"><span class="dprice">${money(p.price)}</span>
+        <a class="btn" data-shop-product="${esc(p.id)}" href="${esc(shopLink(p))}" target="_blank" rel="noopener">View in the shop ${ICON.out}</a></div>
+    </div>`;
+}
+
+function renderSuggest(p) {
+  $('sugg').innerHTML = SUGGEST.map((s, i) => `<button class="chip" type="button" data-i="${i}"${busy ? ' disabled' : ''}>${esc(s.label)}</button>`).join('');
+  $('sugg').querySelectorAll('.chip').forEach((b) => (b.onclick = () => {
+    const s = SUGGEST[+b.dataset.i];
+    ask({ productId: p.id, kind: s.kind, question: s.kind ? undefined : s.text(p), text: s.text(p) });
+  }));
+}
+
+function select(id, fromUser) {
+  const p = byId(id);
+  if (!p) return;
+  current = id;
+  $('rail').querySelectorAll('.pc').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.id === id)));
+  renderDetail(p);
+  renderSuggest(p);
+  $('text').placeholder = `Ask about ${the(p)}…`;
+  // Browsing several products in a row replaces the card instead of stacking them.
+  const last = thread.lastElementChild;
+  if (last && last.classList.contains('pmsg')) last.replaceWith(productCard(p));
+  else thread.append(productCard(p));
+  scrollDown();
+  // Phones: keep the picked card in view in the sideways rail. Wide screens show the whole grid.
+  const rail = $('rail');
+  if (rail.scrollWidth > rail.clientWidth) {
+    const card = rail.querySelector(`[data-id="${CSS.escape(id)}"]`);
+    rail.scrollTo({ left: card.offsetLeft - (rail.clientWidth - card.offsetWidth) / 2, behavior: fromUser ? 'smooth' : 'auto' });
+  }
+  // The address keeps the product, so a link or QR code can open the assistant on it.
+  if (fromUser) history.replaceState(null, '', `?product=${encodeURIComponent(id)}`);
+}
+
+function setBusy(on) {
+  busy = on;
+  $('send').disabled = on;
+  $('sugg').querySelectorAll('.chip').forEach((b) => (b.disabled = on));
+  $('form').setAttribute('aria-busy', String(on));
+}
+
+function answerHtml(b, p, kind) {
+  let check = '';
+  if (b.correct === true) check = `<span class="pill good">${ICON.ok}Checked against the catalog</span>`;
+  else if (b.correct === false) {
+    check = kind === 'under100'
+      ? `<span class="pill bad">${ICON.no}Not quite: it’s ${money(p.price)}, so ${p.price < 100 ? 'yes' : 'no'}</span>`
+      : `<span class="pill bad">${ICON.no}Not quite: the catalog price is ${money(p.price)}</span>`;
+  }
+  const secs = Number.isFinite(b.ms) ? `<span class="time">${(b.ms / 1000).toFixed(1)} s</span>` : '';
+  return `<div>${esc(b.answer || 'I don’t have an answer for that.')}</div><div class="meta">${check}${secs}</div>`;
+}
+
+// s = { productId, kind?, question?, text }
+async function ask(s) {
+  const p = byId(s.productId);
+  if (busy || !p) return;
+  setBusy(true);
+  const me = addMsg('me', esc(s.text));
+  const bot = addMsg('bot', '<span class="typing"><i></i><i></i><i></i></span><span class="wait">Thinking… <b>0.0 s</b></span>');
+  const t0 = performance.now();
+  const tick = setInterval(() => {
+    const secs = (performance.now() - t0) / 1000, el = bot.querySelector('.wait b');
+    if (el) el.textContent = secs.toFixed(1) + ' s';
+    // Small models on a CPU queue up when the shop is busy: say so instead of looking frozen.
+    if (secs > 6 && el && !bot.querySelector('.slow')) {
+      bot.querySelector('.bubble').insertAdjacentHTML('beforeend', '<div class="slow">Still working. The model runs on the shop’s own CPU, so it can take up to a minute when the shop is busy.</div>');
+      scrollDown();
+    }
+  }, 100);
+  try {
+    const body = { session, productId: p.id, ...(s.kind ? { kind: s.kind } : { question: s.question }) };
+    const r = await fetch('/api/ask', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const b = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(b.error || r.statusText || 'request failed');
+    bot.querySelector('.bubble').innerHTML = answerHtml(b, p, s.kind);
+  } catch (e) {
+    bot.querySelector('.bubble').innerHTML = `<div class="err">Sorry, I couldn’t answer that just now.</div><div class="time">${esc(e.message)}</div><button class="retry" type="button">Try again</button>`;
+    bot.querySelector('.retry').onclick = () => { me.remove(); bot.remove(); ask(s); };
+  } finally {
+    clearInterval(tick);
+    setBusy(false);
+    scrollDown();
+  }
+}
+
+$('form').onsubmit = (e) => {
+  e.preventDefault();
+  const q = $('text').value.trim();
+  if (!q || busy || !current) return;
+  $('text').value = '';
+  ask({ productId: current, question: q, text: q });
+};
+
+// "Live test" note
+const liveBtn = $('liveBtn'), note = $('liveNote');
+const showNote = (on) => { note.hidden = !on; liveBtn.setAttribute('aria-expanded', String(on)); };
+liveBtn.onclick = (e) => { e.stopPropagation(); showNote(note.hidden); };
+document.addEventListener('click', (e) => { if (!note.hidden && !note.contains(e.target)) showNote(false); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') showNote(false); });
+
+// Start
+paintTheme();
+addMsg('bot', 'Hi! I’m the Astronomy Shop’s assistant. Pick a product and ask me about it. I answer from its product page, and the shop checks my prices against its catalog.');
+fetch('/api/products').then((r) => r.json()).then((list) => {
+  products = list;
+  $('rail').innerHTML = products.map((p) => `<button class="pc" type="button" data-id="${esc(p.id)}" aria-pressed="false" aria-label="${esc(p.name)}, ${money(p.price)}">
+      <span class="pimg"><img src="${imgSrc(p)}" alt="" loading="lazy" width="96" height="60"></span>
+      <span class="pn">${esc(p.name)}</span><span class="pp">${money(p.price)}</span></button>`).join('');
+  $('rail').querySelectorAll('.pc').forEach((b) => (b.onclick = () => { if (b.dataset.id !== current) select(b.dataset.id, true); }));
+  const wanted = new URLSearchParams(location.search).get('product');
+  select(byId(wanted) ? wanted : products[0]?.id, false);
+}).catch(() => addMsg('bot', '<span class="err">The shop’s catalog didn’t load. Refresh the page to try again.</span>'));
 </script>
 </body>
 </html>
