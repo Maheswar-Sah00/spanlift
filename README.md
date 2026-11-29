@@ -6,11 +6,13 @@
 Turn the OpenTelemetry traces you already send into Flagsmith Experimentation results: checkout time, revenue,<br>
 even an AI model's answers. Zero tracking code. Then a gate refuses the rollout while a guardrail is red.
 
-[Live console](https://console.65-20-94-39.sslip.io) · [Live shop](https://shop.65-20-94-39.sslip.io) · [Ask the AI](https://ask.65-20-94-39.sslip.io) · [Install the CLI](#install-the-cli) · [Judges: start here](#judges-start-here) · [Why only Flagsmith](#why-this-only-works-on-flagsmith)
+[▶ Demo video (2:31)](https://youtu.be/d2ZQbd5hlqs) · [Live console](https://console.65-20-94-39.sslip.io) · [Live shop](https://shop.65-20-94-39.sslip.io) · [Ask the AI](https://ask.65-20-94-39.sslip.io) · [Install the CLI](#install-the-cli) · [Judges: start here](#judges-start-here) · [Why only Flagsmith](#why-this-only-works-on-flagsmith)
 
 <sub>Built for **Toggle Wars** (WeMakeDevs × Flagsmith, Nov 2026) · **Track 03: Build on Open Source Flagsmith** · two real experiments end to end (Track 01)</sub>
 
 </div>
+
+<p align="center"><a href="https://youtu.be/d2ZQbd5hlqs"><img alt="Watch the Spanlift demo video (2:31)" src="assets/screens/video-thumbnail.png" width="720"></a><br><sub>▶ <a href="https://youtu.be/d2ZQbd5hlqs">Watch the 2:31 demo</a></sub></p>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/screens/console-blocked-dark.png">
@@ -34,7 +36,7 @@ even an AI model's answers. Zero tracking code. Then a gate refuses the rollout 
 | | |
 |---|---|
 | **1 · Look (60 s, nothing to install)** | Open the [live console](https://console.65-20-94-39.sslip.io) (read-only, real data from a running self-hosted Flagsmith). Press **Take the tour**. Flip the **theme** flag. |
-| **2 · Watch (2–3 min)** | The demo video (link on the submission page): real phones order from the shop, Flagsmith judges, "Ship v2" is refused by the server, a person keeps the current checkout. |
+| **2 · Watch (2:31)** | [The demo video](https://youtu.be/d2ZQbd5hlqs): one Friday release. The problem, how Flagsmith judges, "Ship v2" refused by the server, Feature Health turning Unhealthy, then a 3× smaller AI model cleared for a person to approve. |
 | **3 · Run** | `npx github:Maheswar-Sah00/spanlift status`, or the whole demo with `./spanlift.sh up` ([Run it yourself](#run-it-yourself)). |
 
 ### Track 03 at a glance
@@ -303,7 +305,7 @@ Flagsmith refreshes results at most every 5 minutes and needs 50 shoppers per gr
 
 ## Honest limits
 
-- **The traffic is simulated shoppers on a real system.** Checkouts come from the OpenTelemetry Demo's load generator; AI questions from [`scripts/ask-assistant.mjs`](scripts/ask-assistant.mjs). The traces, flag evaluations, events and Flagsmith's statistics are all real. Real phones appear in the video.
+- **The traffic is simulated shoppers on a real system.** Checkouts come from the OpenTelemetry Demo's load generator; AI questions from [`scripts/ask-assistant.mjs`](scripts/ask-assistant.mjs). The traces, flag evaluations, events and Flagsmith's statistics are all real.
 - **Checkout v2's slowdown is planted** (a 150 ms wait plus re-reads). The AI result is not planted.
 - **The gate blocks proven harm, not likely harm.** The smaller model's correct answers fell 3.2% with 78% probability: not proof, so the gate cleared it and left the call to a person. A stricter rule ("prove it did not fall by more than 2 points") is the next step.
 - **One variant key per experiment** (`v2` against control).
