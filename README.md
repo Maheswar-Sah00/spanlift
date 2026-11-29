@@ -211,6 +211,9 @@ v2 re-reads every price, waits 150 ms, re-reads and refuses the order if a price
 ![Trying to ship v2 anyway: the server refuses, and the attempt is in the history](assets/screens/console-refused.png)
 <sub>Trying "Ship v2 to everyone" on the live console, 28 Nov 2026, 01:54 IST: the server refuses in code, nothing changes in Flagsmith, the attempt is logged.</sub>
 
+![Flagsmith's own Experimentation dashboard on the self-hosted server: checkout_v2 results](assets/screens/flagsmith-experiment-checkout-v2.png)
+<sub>Flagsmith's own dashboard (self-hosted 2.295.2), Experiments → "Checkout v2: price lock", captured 29 Nov 2026. This is the live deployment's ongoing run (restarted 28 Nov, 2,336 shoppers so far), so its numbers differ from the 27 Nov run above. The page shows the primary metric, revenue per order: Flagsmith's verdict is **Control is the winner**, with v2 at −5.0% (95% credible interval −20.8% to +10.8%). Spanlift's gate reads these same results for every metric, including the checkout-time guardrail.</sub>
+
 ### 2 · The shop's AI assistant, a 3× smaller model: **cleared**
 
 The assistant ([`shop/assistant`](shop/assistant)) answers product questions with a small language model on [Ollama](https://ollama.com), on a laptop CPU. A Flagsmith flag picks **Qwen2.5 1.5B** (current) or **Qwen2.5 0.5B** (v2) per shopper. [OpenLLMetry](https://github.com/traceloop/openllmetry) writes a standard GenAI span for every model call; the assistant grades price answers against the catalog (`app.answer.correct`). **Nothing in the bridge is specific to AI:** this experiment is four entries in `spanlift.yaml`.
