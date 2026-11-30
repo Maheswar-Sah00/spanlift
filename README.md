@@ -1,6 +1,6 @@
 <div align="center">
 
-# Spanlift
+# Spanlift!
 
 **Every span is already a metric.**<br>
 Turn the OpenTelemetry traces you already send into Flagsmith Experimentation results: checkout time, revenue,<br>
